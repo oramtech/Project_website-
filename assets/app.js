@@ -157,7 +157,7 @@
     var open = PROJECTS.filter(isOpen);
     var sups = {}; PROJECTS.forEach(function (p) { sups[p.supervisor] = 1; });
     var next = nextMilestone();
-    var nextReport = SITE.schedule.filter(function (m) { return m.report && daysUntil(m.date) >= 0; })[0];
+    var dayM = SITE.schedule.filter(function (m) { return m.id === 'day'; })[0];
     var newest = PROJECTS.filter(isOpen).sort(function (a, b) { return a.posted < b.posted ? 1 : -1; }).slice(0, 4);
     var bands = ''; for (var b = 0; b < NB; b++) bands += '<i style="background:rgb(' + bandColor(b).join(',') + ')"></i>';
 
@@ -166,7 +166,7 @@
       '<section class="hero">' +
         '<div><h1 class="display">פרויקטי גמר בהנדסת מכונות</h1>' +
         '<p class="lead">' + esc(countText(open.length, 'הצעה פתוחה אחת', 'הצעות פתוחות')) + ' מ־' + Object.keys(sups).length + ' מנחים לשנת ' + esc(SITE.year) + '. מחפשים לפי נושא או לפי מנחה, פונים ישירות ומגישים מועמדות.</p>' +
-        '<div class="btn-row"><a class="btn" href="#/projects">לרשימת הפרויקטים</a><a class="btn ghost" href="#/reports">הגשת דוח</a></div></div>' +
+        '<div class="btn-row"><a class="btn" href="#/projects">לרשימת הפרויקטים</a><a class="btn ghost" href="#/day">יום הצגת הפרויקטים</a></div></div>' +
         '<figure class="plate" id="plate" aria-label="תרשים מאמצים בלוח עם חור תחת מתיחה. המאמץ בשפת החור גדול פי שלושה מהמאמץ המופעל.">' +
           '<div class="plate-stage">' +
             '<svg class="load l" viewBox="0 0 44 200" preserveAspectRatio="none" aria-hidden="true"><g fill="currentColor" stroke="currentColor" stroke-width="2">' + arrows(true) + '</g></svg>' +
@@ -182,13 +182,13 @@
         '</figure>' +
       '</section>' +
 
-      (next ? '<a class="next" href="' + (next.report ? '#/reports' : '#/projects') + '">' +
+      (next ? '<a class="next" href="' + (next.id === 'day' ? '#/day' : '#/projects') + '">' +
         '<span class="next-days">' + (daysUntil(next.date) === 0 ? '<b>היום</b>' : '<b class="num">' + daysUntil(next.date) + '</b>' + (daysUntil(next.date) === 1 ? 'יום' : 'ימים')) + '</span>' +
         '<span class="next-text"><strong>המועד הקרוב: ' + esc(next.title) + '</strong><span class="muted">' + esc(dfDay.format(parseDate(next.date))) + '. ' + esc(next.note) + '</span></span></a>' : '') +
 
       '<nav class="doors" aria-label="מה אפשר לעשות כאן">' +
         '<a class="door" href="#/projects"><h2 class="display">פרויקטים מוצעים</h2><p>כל ההצעות, עם חיפוש חופשי וסינון לפי נושא, מנחה, סוג הפרויקט וגודל הצוות.</p><span class="count">' + esc(countText(open.length, 'הצעה פתוחה אחת', 'הצעות פתוחות')) + ' מתוך ' + PROJECTS.length + '</span></a>' +
-        '<a class="door" href="#/reports"><h2 class="display">הגשת דוחות</h2><p>דוח ייזום, דוח אמצע, דוח מסכם, תקציר ופוסטר. כל הגשה מגיעה למנחה ולמזכירות.</p><span class="count">' + (nextReport ? 'הדוח הבא: ' + esc(nextReport.title) + ', ' + esc(shortDate(nextReport.date)) : 'אין הגשות פתוחות') + '</span></a>' +
+        '<a class="door" href="#/day"><h2 class="display">יום ההצגה</h2><p>סדר היום, השיבוץ לכיתות ומיקום הפוסטרים ברחבה ביום הצגת הפרויקטים.</p>' + (dayM ? '<span class="count">' + esc(dfLong.format(parseDate(dayM.date))) + '</span>' : '') + '</a>' +
         '<a class="door" href="#/archive"><h2 class="display">פרויקטים שהסתיימו</h2><p>מה עשו הסטודנטים של ' + esc(SITE.prevYear) + ': תקצירים, תוצאות, פוסטרים ודוחות.</p><span class="count">' + esc(countText(ARCHIVE.length, 'פרויקט אחד', 'פרויקטים')) + ' מ' + esc(SITE.prevYear) + '</span></a>' +
       '</nav>' +
 
@@ -499,7 +499,6 @@
             (apps[p.id] ? '<p style="margin-bottom:.9rem">' + statusHTML(p) + '</p>' : '') +
             (open ? '<button type="button" class="btn block" id="applyBtn">' + (apps[p.id] ? 'הגשת מועמדות נוספת' : 'הגשת מועמדות') + '</button><p class="note">' + (s.email ? 'המועמדות נשלחת ישירות אל ' + esc(fullName(s)) + '.' : 'המועמדות נשלחת למזכירות, שמעבירה אותה אל ' + esc(fullName(s)) + '.') + '</p>'
                   : '<p class="note" style="margin-top:0">כל המקומות בפרויקט שובצו. אפשר לכתוב למנחה ולשאול על נושאים דומים.</p>') +
-            '<p class="note"><a href="#/reports?p=' + encodeURIComponent(p.id) + '">הגשת דוח לפרויקט הזה</a></p>' +
           '</section>' +
           supPanel(p.supervisor, s, true) + (co ? supPanel(p.coSupervisor, co, false) : '') +
         '</aside>' +
@@ -512,7 +511,7 @@
   }
 
   /* ======================================================================
-     טפסים: מועמדות והגשת דוח
+     טופס המועמדות
      ====================================================================== */
   function fieldHTML(o) {
     var req = o.required ? ' required aria-required="true"' : '';
@@ -548,10 +547,9 @@
   function openMail(url) {
     try { var a = document.createElement('a'); a.href = url; a.style.display = 'none'; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { /* נשאר עם אפשרות ההעתקה */ }
   }
-  function postForm(url, data, file) {
+  function postForm(url, data) {
     var fd = new FormData();
     Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
-    if (file) fd.append('file', file, file.name);
     return fetch(url, { method: 'POST', body: fd, headers: { Accept: 'application/json' } }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); });
   }
   function showDialog(html) {
@@ -572,7 +570,6 @@
     dlg._text = 'אל: ' + o.to + (o.cc ? '\nהעתק: ' + o.cc : '') + '\nנושא: ' + o.subject + '\n\n' + o.body;
     showDialog(dlgHead(o.title, '') +
       '<div class="done"><p>נפתחה טיוטת מייל אל ' + esc(o.toName) + '. ' + esc(o.what) + ' רק אחרי שלוחצים ״שליחה״ בתוכנת הדואר.</p>' +
-      (o.steps ? '<ol>' + o.steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' : '') +
       '<p class="small muted">לא נפתח מייל? העתיקו את הנוסח ושלחו אותו אל ' + ltr(o.to) + (o.cc ? ', עם העתק אל ' + ltr(o.cc) : '') + '.</p>' +
       '<pre dir="rtl">' + esc(o.body) + '</pre>' +
       '<div class="btn-row"><button type="button" class="btn" id="confirmSent">שלחתי את המייל</button><button type="button" class="btn ghost" data-copytext="1">העתקת הנוסח</button></div></div>');
@@ -616,68 +613,6 @@
       var cc = s.email && SITE.submissions.ccOffice ? SITE.office.email : '';
       openMail(mailto(supMail(s), cc, subject, body));
       mailSent({ title: 'נשאר רק לשלוח', toName: s.email ? fullName(s) : SITE.office.name, to: supMail(s), cc: cc, subject: subject, body: body, what: 'המועמדות נשלחת', onConfirm: record });
-    });
-  }
-
-  function viewReports(params) {
-    document.title = 'הגשת דוחות | פרויקטי גמר';
-    var viaEndpoint = SITE.submissions.mode === 'endpoint' && SITE.submissions.reportEndpoint;
-    var kinds = SITE.schedule.filter(function (m) { return m.report; });
-    var nextKind = kinds.filter(function (m) { return daysUntil(m.date) >= 0; })[0] || kinds[kinds.length - 1];
-    var pre = params.get('p') || '';
-    var sent = store.get('reports', []);
-
-    main.innerHTML =
-      '<div class="wrap">' +
-      '<header class="page-head"><h1 class="display h-page">הגשת דוחות</h1>' +
-      '<p class="lead">בוחרים את הפרויקט ואת סוג הדוח, ' + (viaEndpoint ? 'מצרפים את הקובץ ושולחים.' : 'והאתר מכין מייל מוכן למנחה, עם העתק למזכירות. נשאר לצרף את הקובץ ולשלוח.') + '</p></header>' +
-      '<div class="reports">' +
-        '<form class="form panel" id="rform" novalidate>' +
-          fieldHTML({ id: 'project', label: 'הפרויקט', type: 'select', required: true, options: '<option value="">בחירת פרויקט</option>' + PROJECTS.map(function (p) { return '<option value="' + esc(p.id) + '"' + (p.id === pre ? ' selected' : '') + '>' + esc(p.id + '  ' + p.title) + '</option>'; }).join('') }) +
-          fieldHTML({ id: 'kind', label: 'מה מגישים', type: 'select', required: true, options: kinds.map(function (m) { return '<option value="' + m.id + '"' + (nextKind && m.id === nextKind.id ? ' selected' : '') + '>' + esc(m.title + ' (עד ' + shortDate(m.date) + ')') + '</option>'; }).join('') }) +
-          '<div class="two">' + fieldHTML({ id: 'students', label: 'שמות חברי הצוות', required: true }) +
-            fieldHTML({ id: 'email', label: 'דוא״ל של המגיש/ה', type: 'email', required: true, attrs: 'autocomplete="email" dir="ltr" placeholder="name@campus.technion.ac.il"' }) + '</div>' +
-          '<div class="field"><span class="lbl">שם הקובץ</span><div class="fname"><code id="fname">—</code><button type="button" class="linkbtn small" id="fcopy">העתקה</button></div><span class="hintline">שמרו את קובץ ה־PDF בשם הזה לפני ההגשה.</span></div>' +
-          (viaEndpoint ? fieldHTML({ id: 'file', label: 'קובץ הדוח', type: 'file', required: true, attrs: 'accept="application/pdf,.pdf"', hint: 'PDF, עד ' + SITE.submissions.maxFileMB + ' מ״ב.' }) : '') +
-          fieldHTML({ id: 'notes', label: 'הערות למנחה', type: 'textarea', max: 800 }) +
-          '<div class="btn-row"><button type="submit" class="btn">' + (viaEndpoint ? 'הגשת הדוח' : 'פתיחת מייל להגשה') + '</button></div>' +
-        '</form>' +
-        '<aside><h2 class="display h-sec" style="margin-bottom:1rem">מועדי ההגשה</h2>' + scheduleHTML() +
-          '<ul class="ticks rules">' + SITE.reportRules.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
-          (sent.length ? '<h2 class="display h-sec" style="margin:2rem 0 .75rem">הגשות מהמכשיר הזה</h2><ul class="sent">' + sent.slice().reverse().map(function (r) { return '<li><span>' + esc(r.kind) + ' <bdi dir="ltr" class="muted">' + esc(r.project) + '</bdi></span><span class="muted num">' + esc(shortDate(r.date)) + '</span></li>'; }).join('') + '</ul>' : '') +
-          '<p class="note" style="margin-top:1.5rem">שאלות על ההגשה: ' + esc(SITE.office.name) + ', <a href="mailto:' + esc(SITE.office.email) + '" dir="ltr">' + esc(SITE.office.email) + '</a></p>' +
-        '</aside>' +
-      '</div></div>';
-
-    var form = $('#rform');
-    function kindOf() { return kinds.filter(function (m) { return m.id === form.kind.value; })[0]; }
-    function fileName() { var k = kindOf(); return form.project.value && k ? form.project.value + '_' + k.id + '.pdf' : ''; }
-    function refreshName() { $('#fname').textContent = fileName() || 'בחרו פרויקט כדי לקבל שם קובץ'; }
-    form.addEventListener('change', refreshName); refreshName();
-    $('#fcopy').addEventListener('click', function () { if (fileName()) copyText(fileName(), 'שם הקובץ הועתק'); else form.project.focus(); });
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (!validate(form, { project: 'בחרו פרויקט', students: 'כתבו את שמות חברי הצוות', email: 'חסרה כתובת דוא״ל', file: 'צרפו את קובץ הדוח' })) return;
-      var d = formData(form), p = PROJECTS.filter(function (x) { return x.id === d.project; })[0], s = SUP[p.supervisor], k = kindOf();
-      function record() { var a = store.get('reports', []); a.push({ project: p.id, kind: k.title, date: todayISO() }); store.set('reports', a); toast('ההגשה נרשמה במכשיר הזה'); route(true); }
-      var subject = subjectPrefix() + 'הגשת ' + k.title + ' | ' + p.id + ' | ' + d.students;
-      var body = 'שלום ' + (s.email ? fullName(s) : SITE.office.name) + ',\n\n' + (s.email ? '' : 'נא להעביר אל ' + fullName(s) + '.\n\n') +
-        (SITE.demo ? '(הודעת הדגמה מאתר פרויקטי הגמר החדש. אין צורך להשיב.)\n\n' : '') +
-        'מצורף ' + k.title + ' של הפרויקט "' + p.title + '" (' + p.id + ').\n\nחברי הצוות: ' + d.students + '\nשם הקובץ: ' + fileName() +
-        (d.notes ? '\n\nהערות:\n' + d.notes : '') + '\n\nתודה,\n' + d.students;
-      if (viaEndpoint) {
-        var file = form.file.files[0];
-        if (file.size > SITE.submissions.maxFileMB * 1048576) { toast('הקובץ גדול מ־' + SITE.submissions.maxFileMB + ' מ״ב. כווצו אותו ונסו שוב.'); return; }
-        var btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'מעלה…';
-        d.project_title = p.title; d.kind_title = k.title; d.supervisor = s.name; d.supervisor_email = s.email; d.file_name = fileName(); d._subject = subject;
-        postForm(SITE.submissions.reportEndpoint, d, file).then(function () { record(); toast('הדוח הוגש'); },
-          function () { btn.disabled = false; btn.textContent = 'הגשת הדוח'; toast('ההעלאה נכשלה. בדקו את החיבור ונסו שוב.'); });
-        return;
-      }
-      var cc = s.email && SITE.submissions.ccOffice ? SITE.office.email : '';
-      openMail(mailto(supMail(s), cc, subject, body));
-      mailSent({ title: 'נשאר לצרף ולשלוח', toName: s.email ? fullName(s) : SITE.office.name, to: supMail(s), cc: cc, subject: subject, body: body, what: 'הדוח מוגש',
-        steps: ['צרפו למייל את הקובץ <strong>' + ltr(fileName()) + '</strong>.', 'לחצו ״שליחה״ בתוכנת הדואר.'], onConfirm: record });
     });
   }
 
@@ -910,7 +845,6 @@
     if (!a) viewHome();
     else if (a === 'projects' && path[1]) viewProject(path[1]);
     else if (a === 'projects') viewProjects(params);
-    else if (a === 'reports') viewReports(params);
     else if (a === 'archive') viewArchive();
     else if (a === 'day') viewDay(params);
     else viewNotFound();

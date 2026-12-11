@@ -296,17 +296,7 @@ mark{background:var(--gold-soft);color:inherit;box-shadow:0 0 0 2px var(--gold-s
 .field.bad input,.field.bad select,.field.bad textarea{border-color:var(--danger)}
 .field .err{font-size:.8125rem;color:var(--danger);font-weight:600}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:start}
-.fname{display:flex;gap:.6rem;align-items:center;flex-wrap:wrap;background:var(--blue-soft);border-radius:8px;padding:.55rem .75rem;font-size:.9375rem}
-.fname code{font-family:inherit;font-weight:650;direction:ltr;unicode-bidi:isolate;word-break:break-all}
 
-.reports{display:grid;grid-template-columns:minmax(0,1fr) 24rem;gap:clamp(2rem,5vw,4.5rem);align-items:start}
-.reports .sched li{grid-template-columns:2rem minmax(0,1fr);gap:.1rem .9rem}
-.reports .sched .when{grid-column:2}
-.reports .sched .what{grid-column:2}
-.reports .sched .rel{grid-column:2;justify-self:start;margin-top:.25rem}
-.reports .sched li::before{grid-row:1 / span 3}
-.rules{margin-top:1.5rem}
-.sent li{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-top:1px solid var(--line);font-size:.9375rem}
 
 /* ---------- ארכיון ---------- */
 .abar{display:grid;grid-template-columns:minmax(0,1fr) 13rem 13rem;gap:.75rem;align-items:end;margin-bottom:1.25rem}
@@ -408,7 +398,6 @@ dialog::backdrop{background:rgba(4,11,34,.6)}
 .x{flex:none;background:none;border:0;width:2.25rem;height:2.25rem;border-radius:50%;cursor:pointer;font-size:1.5rem;line-height:1;color:var(--ink-2)}
 .x:hover{background:var(--blue-soft);color:var(--ink)}
 .done h3{font-size:1.25rem;margin-bottom:.5rem}
-.done ol{list-style:decimal;padding-inline-start:1.25rem;display:grid;gap:.4rem;margin-block:.75rem 1.25rem}
 .done pre{white-space:pre-wrap;font:inherit;font-size:.875rem;background:var(--bg);border-radius:8px;padding:.85rem 1rem;max-height:11rem;overflow:auto;margin-block:1rem}
 .toast{position:fixed;inset-block-end:1.25rem;inset-inline:0;margin-inline:auto;width:max-content;max-width:calc(100vw - 2rem);background:var(--ink);color:var(--bg);padding:.7rem 1.2rem;border-radius:10px;font-weight:600;opacity:0;translate:0 1rem;transition:opacity .2s,translate .2s;pointer-events:none;z-index:60}
 .toast.show{opacity:1;translate:0 0}
@@ -418,7 +407,7 @@ dialog::backdrop{background:rgba(4,11,34,.6)}
   .sess-grid{grid-template-columns:1fr}
   .plist ol{columns:1}
   .hero{grid-template-columns:1fr}
-  .browse,.pd,.reports{grid-template-columns:1fr}
+  .browse,.pd{grid-template-columns:1fr}
   .filters,.pd-side{position:static}
   .prow{grid-template-columns:minmax(0,1fr) auto}
   .prow-code{grid-column:1/-1;padding-top:0}
