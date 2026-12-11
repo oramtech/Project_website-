@@ -858,6 +858,117 @@
   $('#footName').textContent = SITE.faculty + ', ' + SITE.institution;
   $('#footOffice').innerHTML = esc(SITE.office.name) + ': <a href="mailto:' + esc(SITE.office.email) + '" dir="ltr">' + esc(SITE.office.email) + '</a>, <bdi dir="ltr">' + esc(SITE.office.phone) + '</bdi>';
 
-  window.addEventListener('hashchange', function () { route(); });
-  route();
+  /* ======================================================================
+     טעינת הפרויקטים מ-Google Sheets
+     הגיליון מוגדר ב-SITE.projectsSheet. כל שורה היא פרויקט, והשורה הראשונה
+     היא שמות העמודות. אם הגיליון לא זמין, האתר מציג את data/projects.js.
+     ====================================================================== */
+  function parseCSV(text) {
+    var rows = [], row = [], cell = '', quoted = false, c;
+    text = String(text).replace(/^﻿/, '');
+    for (var i = 0; i < text.length; i++) {
+      c = text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i + 1] === '"') { cell += '"'; i++; }
+        else quoted = false;
+      } else if (c === '"') quoted = true;
+      else if (c === ',') { row.push(cell); cell = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cell); cell = ''; rows.push(row); row = [];
+      } else cell += c;
+    }
+    if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  function cellLines(v) { return String(v || '').split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function cellList(v) { return String(v || '').split(/[,;\n]/).map(function (s) { return s.trim(); }).filter(Boolean); }
+  function cellInt(v, d) { var n = parseInt(String(v || '').trim(), 10); return isNaN(n) || n < 0 ? d : n; }
+  function cellDate(v) {
+    function iso(y, m, d) { return y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2); }
+    v = String(v || '').trim();
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(v); if (m) return iso(m[1], m[2], m[3]);
+    m = /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec(v); if (m) return iso(m[3], m[2], m[1]);
+    return '';
+  }
+  function rowsToProjects(rows) {
+    if (!rows.length) return [];
+    var col = {}, out = [], seen = {};
+    rows[0].forEach(function (h, i) { col[String(h).trim().toLowerCase()] = i; });
+    if (col.id == null || col.title == null) return [];
+    rows.slice(1).forEach(function (r) {
+      function get(k) { var i = col[k]; return i == null || r[i] == null ? '' : String(r[i]).trim(); }
+      var id = get('id'), title = get('title');
+      if (!id || !title || seen[id]) return;
+      seen[id] = 1;
+      var min = cellInt(get('team_min'), 1) || 1, max = Math.max(min, cellInt(get('team_max'), min));
+      var slots = cellInt(get('slots'), 1);
+      var p = {
+        id: id, title: title, summary: get('summary'), description: cellLines(get('description')),
+        topic: get('topic'), type: get('type'),
+        nature: cellList(get('nature')).filter(function (n) { return SITE.natures[n]; }),
+        supervisor: get('supervisor') || 'מנחה ייקבע',
+        team: { min: min, max: max }, slots: slots, taken: Math.min(cellInt(get('taken'), 0), slots),
+        keywords: cellList(get('keywords')), posted: cellDate(get('posted')), source: get('source')
+      };
+      if (get('cosupervisor')) p.coSupervisor = get('cosupervisor');
+      if (get('mentors')) p.mentors = get('mentors');
+      if (get('tasks')) p.tasks = cellLines(get('tasks'));
+      if (get('prereq')) p.prereq = cellLines(get('prereq'));
+      if (/^(true|yes|y|1|v|x|כן)$/i.test(get('industry'))) p.industry = true;
+      /* ערך שלא מופיע בהגדרות מוצג כמו שהוא: מנחה חדש לפי שמו, נושא או סוג חדש לפי הטקסט */
+      [p.supervisor, p.coSupervisor].forEach(function (k) { if (k && !SUP[k]) SUP[k] = { name: k }; });
+      if (p.topic && !SITE.topics[p.topic]) SITE.topics[p.topic] = p.topic;
+      if (p.type && !SITE.types[p.type]) SITE.types[p.type] = p.type;
+      out.push(p);
+    });
+    return out;
+  }
+  function sheetURL() {
+    var c = SITE.projectsSheet;
+    if (!c || !c.id) return '';
+    return 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(c.id) + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(c.tab || 'projects');
+  }
+  function fetchSheet(url) {
+    var ctl = window.AbortController ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    }).then(function (text) {
+      clearTimeout(timer);
+      var list = /^\s*</.test(text) ? [] : rowsToProjects(parseCSV(text));
+      if (!list.length) throw new Error('הגיליון ריק או לא משותף לצפייה');
+      return { text: text, list: list };
+    });
+  }
+
+  function start() {
+    window.addEventListener('hashchange', function () { route(); });
+    route();
+  }
+  (function boot() {
+    var url = sheetURL();
+    if (!url) return start();
+    /* מציגים מיד את העותק האחרון שנשמר בדפדפן, ומרעננים מהגיליון ברקע */
+    var cached = store.get('sheet', null), shown = false;
+    if (cached && cached.text) {
+      try { var list = rowsToProjects(parseCSV(cached.text)); if (list.length) { PROJECTS = list; shown = true; start(); } } catch (e) { /* עותק פגום */ }
+    }
+    if (!shown) main.innerHTML = '<div class="wrap"><p class="muted" style="padding-block:4rem">טוען את רשימת הפרויקטים…</p></div>';
+    fetchSheet(url).then(function (res) {
+      var changed = !shown || cached.text !== res.text;
+      store.set('sheet', { text: res.text });
+      if (!changed) return;
+      PROJECTS = res.list;
+      if (!shown) return start();
+      /* לא מרעננים את המסך באמצע הקלדה או טופס פתוח; הנתונים החדשים יוצגו במעבר העמוד הבא */
+      var el = document.activeElement, typing = el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+      if (!dlg.open && !typing) route(true);
+    }).catch(function (err) {
+      if (window.console) console.warn('הפרויקטים לא נטענו מהגיליון, מוצג העותק שבאתר:', err);
+      if (!shown) start();
+    });
+  })();
 })();

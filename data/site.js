@@ -20,6 +20,15 @@ window.SITE = {
     phone: "073-378-2064"
   },
 
+  /* מקור רשימת הפרויקטים: גיליון Google Sheets. האתר קורא ממנו בכל טעינה,
+     כך ששינוי בגיליון מופיע באתר בלי commit. הגיליון חייב להיות משותף
+     "כל מי שיש לו את הקישור – צופה". id הוא המזהה שבכתובת הגיליון, tab שם הלשונית.
+     id ריק = האתר מציג את data/projects.js. */
+  projectsSheet: {
+    id: "1kCjUoZ5ETAAbIVnE8rz55sfhQFr16ICY1fQTih7kS9c",
+    tab: "projects"
+  },
+
   /* איך מתקבלות מועמדויות.
      mode: "email"    – נפתחת טיוטת מייל מוכנה למנחה (עובד בלי שרת).
      mode: "endpoint" – הטופס נשלח לכתובת שרת (applicationEndpoint). פירוט ב-README. */
