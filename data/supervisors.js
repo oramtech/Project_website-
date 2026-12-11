@@ -110,7 +110,7 @@ window.SUPERVISORS = {
     "name": "עומרי רם",
     "title": "ד״ר",
     "email": "Omri.ram@technion.ac.il",
-    "lab": "המעבדה לזרימות חולפות"
+    "lab": "המעבדה לחקר תהליכים מהירים בזרימה"
   },
   "tutari": {
     "name": "עיסאם תותרי",
