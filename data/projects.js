@@ -169,8 +169,8 @@ window.PROJECTS = [
     ],
     "supervisor": "dukhno",
     "team": {
-      "min": 3,
-      "max": 3
+      "min": 2,
+      "max": 2
     },
     "slots": 1,
     "taken": 0,
@@ -225,8 +225,8 @@ window.PROJECTS = [
     ],
     "supervisor": "meller",
     "team": {
-      "min": 3,
-      "max": 3
+      "min": 2,
+      "max": 2
     },
     "slots": 1,
     "taken": 0,
@@ -336,8 +336,8 @@ window.PROJECTS = [
     ],
     "supervisor": "shaham",
     "team": {
-      "min": 3,
-      "max": 3
+      "min": 2,
+      "max": 2
     },
     "slots": 1,
     "taken": 0,
@@ -364,8 +364,8 @@ window.PROJECTS = [
     ],
     "supervisor": "sabo",
     "team": {
-      "min": 3,
-      "max": 3
+      "min": 2,
+      "max": 2
     },
     "slots": 1,
     "taken": 0,
@@ -419,8 +419,8 @@ window.PROJECTS = [
     ],
     "supervisor": "nezer",
     "team": {
-      "min": 3,
-      "max": 3
+      "min": 2,
+      "max": 2
     },
     "slots": 1,
     "taken": 0,

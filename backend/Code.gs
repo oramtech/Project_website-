@@ -38,7 +38,7 @@ var REQUIRED_COLUMNS = ['approved', 'id', 'title', 'slots', 'taken', 'students',
 
 var TYPES = ['eng', 'research', 'npd'];
 var NATURES = ['experimental', 'computational', 'build'];
-var MAX_STUDENTS = 6;       // תקרה לשיבוץ, בשביל פרויקטים קיימים עם צוות גדול
+var MAX_STUDENTS = 2;       // גודל הצוות המרבי בשיבוץ
 var MAX_TEAM_NEW = 2;       // גודל הצוות המרבי בפרויקט חדש
 
 /* ---------------- נקודות הכניסה ---------------- */

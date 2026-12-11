@@ -6,7 +6,7 @@
 
   var SITE = window.SITE, SUP = window.SUPERVISORS || {};
   var main = document.getElementById('main');
-  var MAX_STUDENTS = 3;   // בפרויקטים חדשים עד 2; יש פרויקטים קיימים של שלושה
+  var MAX_STUDENTS = 2;
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
