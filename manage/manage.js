@@ -106,6 +106,10 @@
   function notice() {
     return SITE.api ? '' : '<p class="notice">האתר עוד לא מחובר לגיליון, ולכן אי אפשר לשלוח טפסים. יש להגדיר את api בקובץ data/site.js.</p>';
   }
+  /* זמני: לחצן שממלא את הטופס בנתוני דוגמה. מוצג רק כש-SITE.demo פעיל */
+  function demoBtn() {
+    return SITE.demo ? '<p class="demo-fill"><button type="button" class="btn ghost" id="demoFill">מילוי דוגמה</button><span class="small muted">לחצן זמני לבדיקות. ממלא את כל השדות בנתוני דוגמה.</span></p>' : '';
+  }
   function submitRow(label) {
     return '<p class="formerr" role="alert"></p>' +
       '<div class="btn-row"><button type="submit" class="btn"' + (SITE.api ? '' : ' disabled') + '>' + label + '</button></div>';
@@ -124,7 +128,7 @@
       '<div class="wrap mwrap">' +
       '<header class="page-head"><h1 class="display h-page">הזנת פרויקט חדש</h1>' +
       '<p class="lead">ממלאים את פרטי ההצעה ושולחים. ההצעה תופיע באתר הפרויקטים אחרי שהאחראי האקדמי יאשר אותה. בסיום תקבלו מספר פרויקט וקוד אישי, שיידרשו כשתשבצו סטודנטים.</p></header>' +
-      notice() +
+      notice() + demoBtn() +
       '<form class="form panel" id="newForm" novalidate>' +
         '<h2>המנחה</h2>' +
         '<div class="two">' +
@@ -169,6 +173,27 @@
     var nameField = form.supervisor_name.closest('.field');
     form.supervisor.addEventListener('change', function () { nameField.hidden = form.supervisor.value !== '__other'; });
 
+    /* זמני: מילוי דוגמה */
+    var demoNew = $('#demoFill');
+    if (demoNew) demoNew.addEventListener('click', function () {
+      var E = form.elements, n = String(Date.now()).slice(-4);
+      E.supervisor.selectedIndex = 1; nameField.hidden = true;
+      E.contact_email.value = 'demo.supervisor@technion.ac.il';
+      E.mentors.value = 'מהנדס/ת מלווה מהתעשייה';
+      E.title.value = 'פרויקט דוגמה ' + n + ': זרוע רובוטית למיון חלקים';
+      E.summary.value = 'תכן ובנייה של זרוע רובוטית קטנה שמזהה חלקים במצלמה וממיינת אותם לפי צורה.';
+      E.description.value = 'בקווי הרכבה קטנים מיון החלקים נעשה ידנית. בפרויקט תתכננו ותבנו זרוע בעלת ארבע דרגות חופש, תשלבו מצלמה לזיהוי החלקים ותממשו בקרת תנועה.\nבסיום תדגימו מיון רציף של שלושה סוגי חלקים ותמדדו את הדיוק ואת זמן המחזור.';
+      E.tasks.value = 'סקר ספרות ובחירת תצורה\nתכן מכני וייצור\nזיהוי חלקים בראייה ממוחשבת\nבקרה, ניסויים והערכת ביצועים';
+      E.prereq.value = 'מבוא לבקרה\nתכן מכני 1\nניסיון בסיסי ב-Python';
+      E.keywords.value = 'רובוטיקה, ראייה ממוחשבת, בקרת תנועה';
+      E.topic.selectedIndex = 1; E.type.selectedIndex = 1;
+      $$('input[name=nature]', form).forEach(function (el, i) { el.checked = i === 0; });
+      E.industry.checked = true;
+      E.team_min.value = '2'; E.team_max.value = '2'; E.slots.value = '1';
+      clearErrors(form); toast('הטופס מולא בנתוני דוגמה');
+      $('button[type=submit]', form).scrollIntoView({ block: 'center' });
+    });
+
     submitter(form, 'שליחת ההצעה', 'שולח…', function () {
       var nature = $$('input[name=nature]:checked', form).map(function (el) { return el.value; });
       if (!nature.length) {
@@ -190,6 +215,8 @@
       };
     }, function (res) {
       var title = form.elements.title.value.trim();
+      /* זמני: נשמר כדי שלחצן הדוגמה בלשונית השיבוץ יוכל למלא את המספר והקוד */
+      try { localStorage.setItem('capstone:lastNew', JSON.stringify({ id: res.id, code: res.code, team: +form.elements.team_min.value })); } catch (e) { /* אין אחסון */ }
       main.innerHTML =
         '<div class="wrap mwrap"><header class="page-head"><h1 class="display h-page">ההצעה התקבלה</h1></header>' +
         '<section class="panel result">' +
@@ -231,7 +258,7 @@
       '<div class="wrap mwrap">' +
       '<header class="page-head"><h1 class="display h-page">שיבוץ סטודנטים</h1>' +
       '<p class="lead">מזינים את מספר הפרויקט, את הקוד האישי שקיבלתם כשהזנתם אותו, ואת פרטי הסטודנטים. אחרי האישור הפרויקט יסומן כתפוס, ושמות הסטודנטים יופיעו באתר הפרויקטים.</p></header>' +
-      notice() +
+      notice() + demoBtn() +
       '<form class="form panel" id="assignForm" novalidate>' +
         '<h2>הפרויקט</h2>' +
         '<div class="two">' +
@@ -256,6 +283,27 @@
     }
     function add() { list.insertAdjacentHTML('beforeend', studentHTML(++counter)); renumber(); }
     add(); add();
+
+    /* זמני: מילוי דוגמה. מספר הפרויקט והקוד נלקחים מהפרויקט האחרון שהוזן מהדפדפן הזה */
+    var demoAssign = $('#demoFill');
+    if (demoAssign) demoAssign.addEventListener('click', function () {
+      var lastNew = null;
+      try { lastNew = JSON.parse(localStorage.getItem('capstone:lastNew')); } catch (e) { /* אין אחסון */ }
+      var E = form.elements, names = ['נועה לוי', 'יואב כהן', 'מאיה פרץ', 'עומר דהן'];
+      var count = lastNew && lastNew.team ? lastNew.team : 2;
+      while ($$('[data-student]', list).length < count) add();
+      while ($$('[data-student]', list).length > count) { $$('[data-student]', list).pop().remove(); renumber(); }
+      $$('[data-student]', list).forEach(function (r, i) {
+        function set(n, v) { $('[name=' + n + ']', r).value = v; }
+        set('name', names[i % names.length]); set('idnum', String(200000000 + Math.floor(Math.random() * 99999999)));
+        set('email', 'student' + (i + 1) + '@campus.technion.ac.il'); set('phone', '050-555010' + i);
+      });
+      clearErrors(form);
+      if (lastNew && lastNew.id) {
+        E.id.value = lastNew.id; E.code.value = lastNew.code;
+        toast('הטופס מולא, כולל הפרויקט האחרון שהזנתם'); $('button[type=submit]', form).scrollIntoView({ block: 'center' });
+      } else { toast('פרטי הסטודנטים מולאו. הזינו מספר פרויקט וקוד'); E.id.focus(); }
+    });
     $('#addStudent').addEventListener('click', function () { add(); $$('[data-student]', list).pop().querySelector('input').focus(); });
     list.addEventListener('click', function (e) {
       if (e.target.hasAttribute && e.target.hasAttribute('data-remove')) { e.target.closest('[data-student]').remove(); renumber(); }
