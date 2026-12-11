@@ -6,7 +6,7 @@
 
   var SITE = window.SITE, SUP = window.SUPERVISORS || {};
   var main = document.getElementById('main');
-  var MAX_STUDENTS = 6;
+  var MAX_STUDENTS = 3;   // בפרויקטים חדשים עד 2; יש פרויקטים קיימים של שלושה
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -151,10 +151,9 @@
         '<div class="field" id="natureField"><span class="lbl">אופי העבודה</span><div class="checks">' +
           natureKeys.map(function (k) { return '<label class="opt"><input type="checkbox" name="nature" value="' + esc(k) + '"><span>' + esc(SITE.natures[k]) + '</span></label>'; }).join('') +
         '</div><span class="hintline">אפשר לבחור יותר מאחד.</span></div>' +
-        '<div class="three">' +
-          f('team_min', 'מינימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 4, 2) }) +
-          f('team_max', 'מקסימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 4, 2) }) +
-          f('slots', 'כמה צוותים אפשר לקבל', { type: 'select', required: true, options: numOptions(1, 5, 1) }) +
+        '<div class="two">' +
+          f('team_min', 'מינימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
+          f('team_max', 'מקסימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
         '</div>' +
 
         '<h2>פרטים נוספים (לא חובה)</h2>' +
@@ -200,7 +199,7 @@
       E.type.value = 'research';
       $$('input[name=nature]', form).forEach(function (el) { el.checked = el.value === 'experimental' || el.value === 'computational'; });
       E.industry.checked = false;
-      E.team_min.value = '2'; E.team_max.value = '2'; E.slots.value = '1';
+      E.team_min.value = '2'; E.team_max.value = '2';
       clearErrors(form); toast('הטופס מולא בנתוני דוגמה');
       $('button[type=submit]', form).scrollIntoView({ block: 'center' });
     });
@@ -222,7 +221,7 @@
         contact_email: v('contact_email'), coSupervisor: form.coSupervisor.value, mentors: v('mentors'),
         title: v('title'), summary: v('summary'), description: v('description'), tasks: v('tasks'), prereq: v('prereq'),
         keywords: v('keywords'), topic: form.topic.value, type: form.type.value, nature: nature,
-        industry: form.industry.checked, team_min: min, team_max: max, slots: +form.slots.value
+        industry: form.industry.checked, team_min: min, team_max: max
       };
     }, function (res) {
       var title = form.elements.title.value.trim();

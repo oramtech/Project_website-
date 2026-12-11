@@ -38,7 +38,8 @@ var REQUIRED_COLUMNS = ['approved', 'id', 'title', 'slots', 'taken', 'students',
 
 var TYPES = ['eng', 'research', 'npd'];
 var NATURES = ['experimental', 'computational', 'build'];
-var MAX_STUDENTS = 6;
+var MAX_STUDENTS = 6;       // תקרה לשיבוץ, בשביל פרויקטים קיימים עם צוות גדול
+var MAX_TEAM_NEW = 2;       // גודל הצוות המרבי בפרויקט חדש
 
 /* ---------------- נקודות הכניסה ---------------- */
 
@@ -98,8 +99,8 @@ function newProject_(d) {
   if (!topic) throw new Error('בחרו נושא.');
   if (TYPES.indexOf(type) < 0) throw new Error('בחרו את סוג הפרויקט.');
   if (!nature.length) throw new Error('בחרו את אופי העבודה.');
-  var min = int_(d.team_min, 1, 1, MAX_STUDENTS), max = int_(d.team_max, min, min, MAX_STUDENTS);
-  var slots = int_(d.slots, 1, 1, 20);
+  var min = int_(d.team_min, 1, 1, MAX_TEAM_NEW), max = int_(d.team_max, min, min, MAX_TEAM_NEW);
+  var slots = 1;                                             // פרויקט חדש מיועד לצוות אחד
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
