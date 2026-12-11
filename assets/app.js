@@ -495,6 +495,7 @@
             '<dl class="facts"><dt>סוג</dt><dd>' + esc(SITE.types[p.type]) + '</dd><dt>צוות</dt><dd>' + esc(teamText(p.team)) + '</dd>' +
             '<dt>אופי העבודה</dt><dd>' + esc(p.nature.map(function (n) { return SITE.natures[n]; }).join(', ')) + '</dd>' +
             '<dt>מקומות</dt><dd>' + (open ? (p.slots === 1 ? 'מקום לצוות אחד' : 'נותרו ' + left + ' מתוך ' + p.slots + ' צוותים') : 'הפרויקט מלא') + '</dd>' +
+            (p.students ? '<dt>מבצעים</dt><dd>' + esc(p.students) + '</dd>' : '') +
             (dayInfo().talks[p.id] ? '<dt>יום ההצגה</dt><dd><a href="#/day?p=' + encodeURIComponent(p.id) + '">' + esc(dayInfo().talks[p.id].room) + ', ' + dayInfo().talks[p.id].time + (dayInfo().posters[p.id] ? ', פוסטר ' + dayInfo().posters[p.id] : '') + '</a></dd>' : '') + '</dl>' +
             (apps[p.id] ? '<p style="margin-bottom:.9rem">' + statusHTML(p) + '</p>' : '') +
             (open ? '<button type="button" class="btn block" id="applyBtn">' + (apps[p.id] ? 'הגשת מועמדות נוספת' : 'הגשת מועמדות') + '</button><p class="note">' + (s.email ? 'המועמדות נשלחת ישירות אל ' + esc(fullName(s)) + '.' : 'המועמדות נשלחת למזכירות, שמעבירה אותה אל ' + esc(fullName(s)) + '.') + '</p>'
@@ -892,15 +893,18 @@
     m = /^(\d{1,2})[\/.](\d{1,2})[\/.](\d{4})$/.exec(v); if (m) return iso(m[3], m[2], m[1]);
     return '';
   }
+  function isYes(v) { return /^(true|yes|y|1|v|x|כן)$/i.test(v); }
   function rowsToProjects(rows) {
-    if (!rows.length) return [];
+    if (!rows.length) return null;
     var col = {}, out = [], seen = {};
     rows[0].forEach(function (h, i) { col[String(h).trim().toLowerCase()] = i; });
-    if (col.id == null || col.title == null) return [];
+    if (col.id == null || col.title == null) return null;
     rows.slice(1).forEach(function (r) {
       function get(k) { var i = col[k]; return i == null || r[i] == null ? '' : String(r[i]).trim(); }
       var id = get('id'), title = get('title');
       if (!id || !title || seen[id]) return;
+      /* עמודת approved: רק שורה שהאחראי האקדמי סימן מוצגת באתר */
+      if (col.approved != null && !isYes(get('approved'))) return;
       seen[id] = 1;
       var min = cellInt(get('team_min'), 1) || 1, max = Math.max(min, cellInt(get('team_max'), min));
       var slots = cellInt(get('slots'), 1);
@@ -916,7 +920,8 @@
       if (get('mentors')) p.mentors = get('mentors');
       if (get('tasks')) p.tasks = cellLines(get('tasks'));
       if (get('prereq')) p.prereq = cellLines(get('prereq'));
-      if (/^(true|yes|y|1|v|x|כן)$/i.test(get('industry'))) p.industry = true;
+      if (isYes(get('industry'))) p.industry = true;
+      if (get('students')) p.students = get('students');
       /* ערך שלא מופיע בהגדרות מוצג כמו שהוא: מנחה חדש לפי שמו, נושא או סוג חדש לפי הטקסט */
       [p.supervisor, p.coSupervisor].forEach(function (k) { if (k && !SUP[k]) SUP[k] = { name: k }; });
       if (p.topic && !SITE.topics[p.topic]) SITE.topics[p.topic] = p.topic;
@@ -925,21 +930,32 @@
     });
     return out;
   }
-  function sheetURL() {
+  /* מקור הנתונים: כתובת השרת (SITE.api) אם הוגדרה, אחרת הגיליון הציבורי (SITE.projectsSheet) */
+  function feedURL() {
+    if (SITE.api) return SITE.api;
     var c = SITE.projectsSheet;
     if (!c || !c.id) return '';
     return 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(c.id) + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(c.tab || 'projects');
   }
-  function fetchSheet(url) {
+  /* השרת מחזיר JSON עם rows, הגיליון הציבורי מחזיר CSV. שניהם: שורת כותרות ואחריה שורה לכל פרויקט */
+  function parseFeed(text) {
+    if (/^\s*\{/.test(text)) {
+      var o = JSON.parse(text);
+      if (!o.ok || !o.rows) throw new Error(o.error || 'תשובה לא תקינה מהשרת');
+      return rowsToProjects(o.rows);
+    }
+    return /^\s*</.test(text) ? null : rowsToProjects(parseCSV(text));
+  }
+  function fetchFeed(url) {
     var ctl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 12000);
     return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.text();
     }).then(function (text) {
       clearTimeout(timer);
-      var list = /^\s*</.test(text) ? [] : rowsToProjects(parseCSV(text));
-      if (!list.length) throw new Error('הגיליון ריק או לא משותף לצפייה');
+      var list = parseFeed(text);
+      if (!list) throw new Error('הגיליון לא זמין או שחסרות בו העמודות id ו-title');
       return { text: text, list: list };
     });
   }
@@ -949,15 +965,15 @@
     route();
   }
   (function boot() {
-    var url = sheetURL();
+    var url = feedURL();
     if (!url) return start();
     /* מציגים מיד את העותק האחרון שנשמר בדפדפן, ומרעננים מהגיליון ברקע */
     var cached = store.get('sheet', null), shown = false;
     if (cached && cached.text) {
-      try { var list = rowsToProjects(parseCSV(cached.text)); if (list.length) { PROJECTS = list; shown = true; start(); } } catch (e) { /* עותק פגום */ }
+      try { var list = parseFeed(cached.text); if (list) { PROJECTS = list; shown = true; start(); } } catch (e) { /* עותק פגום */ }
     }
     if (!shown) main.innerHTML = '<div class="wrap"><p class="muted" style="padding-block:4rem">טוען את רשימת הפרויקטים…</p></div>';
-    fetchSheet(url).then(function (res) {
+    fetchFeed(url).then(function (res) {
       var changed = !shown || cached.text !== res.text;
       store.set('sheet', { text: res.text });
       if (!changed) return;

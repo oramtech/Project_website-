@@ -20,10 +20,15 @@ window.SITE = {
     phone: "073-378-2064"
   },
 
-  /* מקור רשימת הפרויקטים: גיליון Google Sheets. האתר קורא ממנו בכל טעינה,
-     כך ששינוי בגיליון מופיע באתר בלי commit. הגיליון חייב להיות משותף
+  /* כתובת השרת (Google Apps Script, מסתיימת ב-/exec). הקוד שלו ב-backend/Code.gs.
+     דרכו האתר הראשי קורא את הפרויקטים המאושרים, ואתר המנחים (manage/) כותב לגיליון.
+     כשהכתובת מוגדרת הגיליון יכול, וצריך, להיות פרטי.
+     ריק = האתר הראשי קורא ישירות מהגיליון הציבורי שב-projectsSheet, ואתר המנחים לא פעיל. */
+  api: "https://script.google.com/macros/s/AKfycbyokTG9JEbnozdmhWMXC5-mNBvCQ8ixr_kQo_aZlxMyRZ2WStzHz0nAw2VMM1LkcACBFg/exec",
+
+  /* הגיליון עצמו. משמש רק כל עוד api ריק, ואז הוא חייב להיות משותף
      "כל מי שיש לו את הקישור – צופה". id הוא המזהה שבכתובת הגיליון, tab שם הלשונית.
-     id ריק = האתר מציג את data/projects.js. */
+     בגיליון, רק שורה שמסומנת בעמודה approved מוצגת באתר. */
   projectsSheet: {
     id: "1kCjUoZ5ETAAbIVnE8rz55sfhQFr16ICY1fQTih7kS9c",
     tab: "projects"
