@@ -130,65 +130,76 @@
       '<p class="lead">ממלאים את פרטי ההצעה ושולחים. ההצעה תופיע באתר הפרויקטים אחרי שהאחראי האקדמי יאשר אותה. בסיום תקבלו מספר פרויקט וקוד אישי, שיידרשו כשתשבצו סטודנטים.</p></header>' +
       notice() + demoBtn() +
       '<form class="form panel" id="newForm" novalidate>' +
+        '<p class="small muted">כל השדות חובה, חוץ מאלה שבחלק האחרון.</p>' +
         '<h2>המנחה</h2>' +
         '<div class="two">' +
           f('supervisor', 'מנחה', { type: 'select', required: true, options: '<option value="">בחירת מנחה</option>' + supOptions + '<option value="__other">אחר (לא ברשימה)</option>' }) +
-          f('contact_email', 'דוא״ל של המנחה', { type: 'email', required: true, max: 200, attrs: 'dir="ltr" autocomplete="email" placeholder="name@technion.ac.il"' }) +
+          f('contact_email', 'דוא״ל של המנחה', { type: 'email', required: true, max: 200, attrs: 'dir="ltr" autocomplete="email" placeholder="name@technion.ac.il"', hint: 'לכתובת הזאת הסטודנטים שולחים מועמדות.' }) +
         '</div>' +
         f('supervisor_name', 'שם המנחה ותואר', { required: true, hidden: true, max: 120, hint: 'למשל: ד״ר ישראלה ישראלי' }) +
-        '<div class="two">' +
-          f('coSupervisor', 'מנחה שותף מהסגל', { type: 'select', options: '<option value="">אין</option>' + supOptions }) +
-          f('mentors', 'מנחים נוספים', { max: 300, hint: 'מהתעשייה או מחוץ לפקולטה. טקסט חופשי.' }) +
-        '</div>' +
 
         '<h2>הפרויקט</h2>' +
         f('title', 'כותרת', { required: true, max: 200 }) +
         f('summary', 'תקציר', { required: true, max: 400, hint: 'משפט אחד שמופיע ברשימת הפרויקטים.' }) +
         f('description', 'תיאור הפרויקט', { type: 'textarea', required: true, max: 6000, hint: 'מה הבעיה ומה יעשו הסטודנטים. שורה חדשה פותחת פסקה חדשה.' }) +
-        f('tasks', 'מה עושים בפועל', { type: 'textarea', max: 3000, rows: 3, hint: 'משימה בכל שורה.' }) +
-        f('prereq', 'מה צריך לדעת מראש', { type: 'textarea', max: 3000, rows: 3, hint: 'דרישה בכל שורה: קורסים, תוכנות, ניסיון.' }) +
-        f('keywords', 'מילות מפתח', { max: 300, hint: 'מופרדות בפסיקים.' }) +
 
-        '<h2>סיווג</h2>' +
+        '<h2>סיווג וצוות</h2>' +
         '<div class="two">' +
           f('topic', 'נושא', { type: 'select', required: true, options: options(SITE.topics, 'בחירת נושא') }) +
           f('type', 'סוג הפרויקט', { type: 'select', required: true, options: options(SITE.types, 'בחירת סוג') }) +
         '</div>' +
         '<div class="field" id="natureField"><span class="lbl">אופי העבודה</span><div class="checks">' +
           natureKeys.map(function (k) { return '<label class="opt"><input type="checkbox" name="nature" value="' + esc(k) + '"><span>' + esc(SITE.natures[k]) + '</span></label>'; }).join('') +
-        '</div></div>' +
-        '<label class="opt"><input type="checkbox" name="industry"><span>הפרויקט בשיתוף התעשייה</span></label>' +
-
-        '<h2>צוות</h2>' +
+        '</div><span class="hintline">אפשר לבחור יותר מאחד.</span></div>' +
         '<div class="three">' +
-          f('team_min', 'מינימום סטודנטים בצוות', { type: 'select', noOptional: true, options: numOptions(1, 4, 2) }) +
-          f('team_max', 'מקסימום סטודנטים בצוות', { type: 'select', noOptional: true, options: numOptions(1, 4, 2) }) +
-          f('slots', 'כמה צוותים אפשר לקבל', { type: 'select', noOptional: true, options: numOptions(1, 5, 1) }) +
+          f('team_min', 'מינימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 4, 2) }) +
+          f('team_max', 'מקסימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 4, 2) }) +
+          f('slots', 'כמה צוותים אפשר לקבל', { type: 'select', required: true, options: numOptions(1, 5, 1) }) +
         '</div>' +
+
+        '<h2>פרטים נוספים (לא חובה)</h2>' +
+        f('tasks', 'מה עושים בפועל', { type: 'textarea', noOptional: true, max: 3000, rows: 3, hint: 'משימה בכל שורה.' }) +
+        f('prereq', 'מה צריך לדעת מראש', { type: 'textarea', noOptional: true, max: 3000, rows: 3, hint: 'דרישה בכל שורה: קורסים, תוכנות, ניסיון.' }) +
+        f('keywords', 'מילות מפתח', { noOptional: true, max: 300, hint: 'מופרדות בפסיקים. עוזרות לסטודנטים למצוא את הפרויקט בחיפוש.' }) +
+        '<div class="two">' +
+          f('coSupervisor', 'מנחה שותף מהסגל', { type: 'select', noOptional: true, options: '<option value="">אין</option>' + supOptions }) +
+          f('mentors', 'מנחים נוספים', { noOptional: true, max: 300, hint: 'מהתעשייה או מחוץ לפקולטה. טקסט חופשי.' }) +
+        '</div>' +
+        '<label class="opt"><input type="checkbox" name="industry"><span>הפרויקט בשיתוף התעשייה</span></label>' +
         '<div class="hp" aria-hidden="true"><label>אתר <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' +
         submitRow('שליחת ההצעה') +
       '</form></div>';
 
     var form = $('#newForm');
     var nameField = form.supervisor_name.closest('.field');
-    form.supervisor.addEventListener('change', function () { nameField.hidden = form.supervisor.value !== '__other'; });
+    form.supervisor.addEventListener('change', function () {
+      nameField.hidden = form.supervisor.value !== '__other';
+      /* מנחה מהרשימה שכתובתו ידועה: הכתובת מוצעת, ואפשר לתקן אותה */
+      var known = SUP[form.supervisor.value], mail = form.elements.contact_email;
+      if (known && known.email && !mail.value.trim()) mail.value = known.email;
+    });
 
     /* זמני: מילוי דוגמה */
     var demoNew = $('#demoFill');
     if (demoNew) demoNew.addEventListener('click', function () {
-      var E = form.elements, n = String(Date.now()).slice(-4);
-      E.supervisor.selectedIndex = 1; nameField.hidden = true;
-      E.contact_email.value = 'demo.supervisor@technion.ac.il';
-      E.mentors.value = 'מהנדס/ת מלווה מהתעשייה';
-      E.title.value = 'פרויקט דוגמה ' + n + ': זרוע רובוטית למיון חלקים';
-      E.summary.value = 'תכן ובנייה של זרוע רובוטית קטנה שמזהה חלקים במצלמה וממיינת אותם לפי צורה.';
-      E.description.value = 'בקווי הרכבה קטנים מיון החלקים נעשה ידנית. בפרויקט תתכננו ותבנו זרוע בעלת ארבע דרגות חופש, תשלבו מצלמה לזיהוי החלקים ותממשו בקרת תנועה.\nבסיום תדגימו מיון רציף של שלושה סוגי חלקים ותמדדו את הדיוק ואת זמן המחזור.';
-      E.tasks.value = 'סקר ספרות ובחירת תצורה\nתכן מכני וייצור\nזיהוי חלקים בראייה ממוחשבת\nבקרה, ניסויים והערכת ביצועים';
-      E.prereq.value = 'מבוא לבקרה\nתכן מכני 1\nניסיון בסיסי ב-Python';
-      E.keywords.value = 'רובוטיקה, ראייה ממוחשבת, בקרת תנועה';
-      E.topic.selectedIndex = 1; E.type.selectedIndex = 1;
-      $$('input[name=nature]', form).forEach(function (el, i) { el.checked = i === 0; });
-      E.industry.checked = true;
+      var E = form.elements;
+      E.supervisor.value = SUP.ram ? 'ram' : '__other';
+      nameField.hidden = E.supervisor.value !== '__other';
+      E.supervisor_name.value = SUP.ram ? '' : 'ד״ר עומרי רם';
+      E.contact_email.value = 'omri.ram@technion.ac.il';
+      E.coSupervisor.value = ''; E.mentors.value = '';
+      E.title.value = 'התפשטות גל הלם דרך שתי היצרויות עוקבות בתעלה';
+      E.summary.value = 'ניסויים בצינור הלם וסימולציות של גל הלם שעובר דרך שתי היצרויות מקומיות, ומדידת עוצמת הגל המוחזר והגל המועבר.';
+      E.description.value = 'גל הלם שנע בתעלה ופוגש היצרות מקומית מתפצל לגל מוחזר ולגל מועבר, והזרימה שמאחוריו מתייצבת רק אחרי זמן ארוך בהרבה מזמן המעבר של הגל עצמו. במעבדה לזרימות חולפות נחקרה היצרות בודדת, מלבנית וסינוסואידלית, ביחסי חסימה של 0.35 עד 0.75 ובמספרי מאך 1.4 ו־1.8, ופותחו מודלים שחוזים את עוצמת הגלים.\n' +
+        'בפרויקט תרחיבו את המחקר לשתי היצרויות עוקבות, ותבדקו איך המרחק ביניהן משפיע על הגל המוחזר, על הגל המועבר ועל הזרימה שנלכדת בין ההיצרויות. הניסויים ייערכו בצינור ההלם של המעבדה, בתא ניסוי בחתך 40×40 מ״מ עם חלונות שקופים ותותבי חסימה מתחלפים.\n' +
+        'את הזרימה תצלמו בשיטת שלירן במצלמה מהירה, עד 80,000 תמונות בשנייה, ותמדדו לחץ במתמרים שקועים בדופן התעלה. את התוצאות תשוו לסימולציות נומריות ולמודלים שפותחו להיצרות בודדת.';
+      E.tasks.value = 'סקר ספרות על החזרה והעברה של גלי הלם בשינויי חתך\nתכן וייצור של תותבי חסימה לשתי היצרויות במרחקים שונים\nניסויים בצינור ההלם במספרי מאך 1.4 ו־1.8, עם צילום שלירן ומדידות לחץ\nעיבוד תמונה ואותות: מיקום הגלים, מהירותם ועוצמתם\nסימולציה נומרית של התצורה והשוואה לניסוי\nבחינת המודלים הקיימים והרחבתם לשתי היצרויות';
+      E.prereq.value = 'מכניקת זורמים 2 או קורס בזרימה דחיסה\nעיבוד נתונים ב־MATLAB או ב־Python\nיתרון: ניסיון במעבדה ובתכן בתוכנת CAD';
+      E.keywords.value = 'גלי הלם, צינור הלם, זרימה דחיסה, שלירן, מדידות לחץ, סימולציה נומרית';
+      E.topic.value = SITE.topics.fluids ? 'fluids' : E.topic.options[1].value;
+      E.type.value = 'research';
+      $$('input[name=nature]', form).forEach(function (el) { el.checked = el.value === 'experimental' || el.value === 'computational'; });
+      E.industry.checked = false;
       E.team_min.value = '2'; E.team_max.value = '2'; E.slots.value = '1';
       clearErrors(form); toast('הטופס מולא בנתוני דוגמה');
       $('button[type=submit]', form).scrollIntoView({ block: 'center' });

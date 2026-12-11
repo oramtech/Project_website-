@@ -27,10 +27,11 @@ var TAB = 'projects';
 var ID_PREFIX = 'ME-27-';      // התחילית של מספרי הפרויקטים החדשים
 var ID_DIGITS = 3;
 
-/* העמודות שהאתר הראשי מקבל. כל עמודה אחרת נשארת בגיליון בלבד. */
+/* העמודות שהאתר הראשי מקבל. כל עמודה אחרת נשארת בגיליון בלבד.
+   contact_email הוא הדוא״ל של המנחה: האתר צריך אותו כדי שמועמדות תישלח ישירות למנחה. */
 var PUBLIC_COLUMNS = ['id', 'title', 'summary', 'description', 'topic', 'type', 'nature',
   'supervisor', 'cosupervisor', 'mentors', 'team_min', 'team_max', 'slots', 'taken',
-  'tasks', 'prereq', 'keywords', 'industry', 'posted', 'students'];
+  'tasks', 'prereq', 'keywords', 'industry', 'posted', 'students', 'contact_email'];
 
 var REQUIRED_COLUMNS = ['approved', 'id', 'title', 'slots', 'taken', 'students', 'code',
   'contact_email', 'students_details', 'submitted_at', 'assigned_at'];

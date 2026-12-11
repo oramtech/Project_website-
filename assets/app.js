@@ -65,7 +65,8 @@
   /* ---------------- עזרי נתונים ---------------- */
   function fullName(s) { return s ? (s.title ? s.title + ' ' : '') + s.name : ''; }
   function supName(k) { return fullName(SUP[k]); }
-  function supMail(s) { return s.email || SITE.office.email; }
+  /* פניות ומועמדויות נשלחות ישירות למנחה. בלי כתובת, הטיוטה נפתחת בלי נמען */
+  function supMail(s) { return s.email || ''; }
   function isOpen(p) { return p.taken < p.slots; }
   function teamText(t) {
     if (t.min === t.max) return t.min === 1 ? 'עבודה ביחיד' : t.min === 2 ? 'זוג' : t.min === 3 ? 'שלישייה' : t.min + ' סטודנטים';
@@ -462,7 +463,7 @@
     var open = isOpen(p), left = p.slots - p.taken;
     var apps = store.get('apps', {});
     var others = PROJECTS.filter(function (x) { return x.id !== p.id && (x.supervisor === p.supervisor || x.coSupervisor === p.supervisor); });
-    var mailQ = 'mailto:' + supMail(s) + '?subject=' + encodeURIComponent(subjectPrefix() + 'שאלה על פרויקט גמר ' + p.id + ': ' + p.title + (s.email ? '' : ' (עבור ' + fullName(s) + ')'));
+    var mailQ = 'mailto:' + supMail(s) + '?subject=' + encodeURIComponent(subjectPrefix() + 'שאלה על פרויקט גמר ' + p.id + ': ' + p.title);
 
     function supPanel(key, sv, primary) {
       return '<section class="panel"><h2>' + (primary ? (co ? 'מנחה ראשי/ת' : 'מנחה') : 'מנחה נוסף/ת') + '</h2>' +
@@ -470,10 +471,10 @@
         (primary && p.mentors ? '<p class="sup-lab">מנחים נוספים: ' + esc(p.mentors) + '</p>' : '') +
         (primary && sv.interests ? '<p class="sup-int"><span class="muted">תחומי מחקר: </span>' + esc(sv.interests) + '</p>' : '') +
         '<div class="sup-contact">' + (sv.email ? '<span class="mail"><a href="mailto:' + esc(sv.email) + '" dir="ltr">' + esc(sv.email) + '</a><button type="button" class="linkbtn small" data-copy="' + esc(sv.email) + '">העתקה</button></span>'
-          : '<span class="muted">פרטי הקשר של המנחה עוד לא עודכנו. בינתיים הפניות עוברות דרך ' + esc(SITE.office.name) + '.</span>') +
+          : '<span class="muted">כתובת הדוא״ל של המנחה עוד לא עודכנה באתר.</span>') +
         (sv.room ? '<span class="muted">' + esc(sv.room) + '</span>' : '') +
         (sv.page ? '<a href="' + esc(sv.page) + '" rel="noopener" target="_blank">העמוד באתר הפקולטה</a>' : '') + '</div>' +
-        (primary ? '<div class="btn-row" style="margin-top:1rem"><a class="btn ghost block" href="' + esc(mailQ) + '">' + (sv.email ? 'כתיבה למנחה' : 'כתיבה למזכירות') + '</a></div>' : '') +
+        (primary ? '<div class="btn-row" style="margin-top:1rem"><a class="btn ghost block" href="' + esc(mailQ) + '">' + 'כתיבה למנחה' + '</a></div>' : '') +
         (primary && others.length ? '<div class="sup-more"><span class="muted">הצעות נוספות של ' + esc(sv.name) + '</span><ul>' + others.map(function (o) { return '<li><a href="#/projects/' + encodeURIComponent(o.id) + '">' + esc(o.title) + '</a></li>'; }).join('') + '</ul></div>' : '') +
         '</section>';
     }
@@ -498,7 +499,7 @@
             (p.students ? '<dt>מבצעים</dt><dd>' + esc(p.students) + '</dd>' : '') +
             (dayInfo().talks[p.id] ? '<dt>יום ההצגה</dt><dd><a href="#/day?p=' + encodeURIComponent(p.id) + '">' + esc(dayInfo().talks[p.id].room) + ', ' + dayInfo().talks[p.id].time + (dayInfo().posters[p.id] ? ', פוסטר ' + dayInfo().posters[p.id] : '') + '</a></dd>' : '') + '</dl>' +
             (apps[p.id] ? '<p style="margin-bottom:.9rem">' + statusHTML(p) + '</p>' : '') +
-            (open ? '<button type="button" class="btn block" id="applyBtn">' + (apps[p.id] ? 'הגשת מועמדות נוספת' : 'הגשת מועמדות') + '</button><p class="note">' + (s.email ? 'המועמדות נשלחת ישירות אל ' + esc(fullName(s)) + '.' : 'המועמדות נשלחת למזכירות, שמעבירה אותה אל ' + esc(fullName(s)) + '.') + '</p>'
+            (open ? '<button type="button" class="btn block" id="applyBtn">' + (apps[p.id] ? 'הגשת מועמדות נוספת' : 'הגשת מועמדות') + '</button><p class="note">' + 'המועמדות נשלחת ישירות אל ' + esc(fullName(s)) + '.' + (s.email ? '' : ' כתובת הדוא״ל של המנחה עוד לא עודכנה באתר, ויש להוסיף אותה למייל.') + '</p>'
                   : '<p class="note" style="margin-top:0">כל המקומות בפרויקט שובצו. אפשר לכתוב למנחה ולשאול על נושאים דומים.</p>') +
           '</section>' +
           supPanel(p.supervisor, s, true) + (co ? supPanel(p.coSupervisor, co, false) : '') +
@@ -568,10 +569,11 @@
   }
   /* מסך אחרי פתיחת טיוטת מייל: מה נשאר לעשות, ואפשרות להעתיק את הנוסח */
   function mailSent(o) {
-    dlg._text = 'אל: ' + o.to + (o.cc ? '\nהעתק: ' + o.cc : '') + '\nנושא: ' + o.subject + '\n\n' + o.body;
+    dlg._text = 'אל: ' + (o.to || o.toName) + (o.cc ? '\nהעתק: ' + o.cc : '') + '\nנושא: ' + o.subject + '\n\n' + o.body;
     showDialog(dlgHead(o.title, '') +
       '<div class="done"><p>נפתחה טיוטת מייל אל ' + esc(o.toName) + '. ' + esc(o.what) + ' רק אחרי שלוחצים ״שליחה״ בתוכנת הדואר.</p>' +
-      '<p class="small muted">לא נפתח מייל? העתיקו את הנוסח ושלחו אותו אל ' + ltr(o.to) + (o.cc ? ', עם העתק אל ' + ltr(o.cc) : '') + '.</p>' +
+      (o.to ? '' : '<p><strong>כתובת הדוא״ל של המנחה עוד לא עודכנה באתר.</strong> הוסיפו אותה בשדה הנמען לפני השליחה.</p>') +
+      '<p class="small muted">לא נפתח מייל? העתיקו את הנוסח ושלחו אותו אל ' + (o.to ? ltr(o.to) : esc(o.toName)) + (o.cc ? ', עם העתק אל ' + ltr(o.cc) : '') + '.</p>' +
       '<pre dir="rtl">' + esc(o.body) + '</pre>' +
       '<div class="btn-row"><button type="button" class="btn" id="confirmSent">שלחתי את המייל</button><button type="button" class="btn ghost" data-copytext="1">העתקת הנוסח</button></div></div>');
     $('#confirmSent').addEventListener('click', function () { o.onConfirm(); closeDialog(); });
@@ -598,7 +600,7 @@
       var d = formData(form);
       function record() { var a = store.get('apps', {}); a[p.id] = todayISO(); store.set('apps', a); toast('המועמדות נרשמה במכשיר הזה'); route(true); }
       var subject = subjectPrefix() + 'מועמדות לפרויקט גמר ' + p.id + ': ' + p.title;
-      var body = 'שלום ' + (s.email ? fullName(s) : SITE.office.name) + ',\n\n' + (s.email ? '' : 'נא להעביר אל ' + fullName(s) + '.\n\n') +
+      var body = 'שלום ' + fullName(s) + ',\n\n' +
         (SITE.demo ? '(הודעת הדגמה מאתר פרויקטי הגמר החדש. אין צורך להשיב.)\n\n' : '') +
         'אשמח להגיש מועמדות לפרויקט הגמר "' + p.title + '" (' + p.id + ').\n\n' +
         'שם: ' + d.name + '\nדוא"ל: ' + d.email + '\nסמסטר: ' + d.semester + (d.gpa ? '\nממוצע מצטבר: ' + d.gpa : '') + (d.partners ? '\nשותפים לצוות: ' + d.partners : '') +
@@ -611,9 +613,9 @@
           function () { btn.disabled = false; btn.textContent = 'שליחת המועמדות'; toast('השליחה נכשלה. בדקו את החיבור ונסו שוב.'); });
         return;
       }
-      var cc = s.email && SITE.submissions.ccOffice ? SITE.office.email : '';
+      var cc = SITE.submissions.ccOffice ? SITE.office.email : '';
       openMail(mailto(supMail(s), cc, subject, body));
-      mailSent({ title: 'נשאר רק לשלוח', toName: s.email ? fullName(s) : SITE.office.name, to: supMail(s), cc: cc, subject: subject, body: body, what: 'המועמדות נשלחת', onConfirm: record });
+      mailSent({ title: 'נשאר רק לשלוח', toName: fullName(s), to: supMail(s), cc: cc, subject: subject, body: body, what: 'המועמדות נשלחת', onConfirm: record });
     });
   }
 
@@ -924,6 +926,9 @@
       if (get('students')) p.students = get('students');
       /* ערך שלא מופיע בהגדרות מוצג כמו שהוא: מנחה חדש לפי שמו, נושא או סוג חדש לפי הטקסט */
       [p.supervisor, p.coSupervisor].forEach(function (k) { if (k && !SUP[k]) SUP[k] = { name: k }; });
+      /* הדוא״ל שהמנחה מסר בהזנת הפרויקט משלים כתובת שחסרה ברשימת המנחים */
+      var mail = get('contact_email');
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) && !SUP[p.supervisor].email) SUP[p.supervisor].email = mail;
       if (p.topic && !SITE.topics[p.topic]) SITE.topics[p.topic] = p.topic;
       if (p.type && !SITE.types[p.type]) SITE.types[p.type] = p.type;
       out.push(p);
