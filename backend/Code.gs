@@ -134,6 +134,11 @@ function newProject_(d) {
       return rec.hasOwnProperty(k) ? safe_(rec[k]) : '';
     });
     sh.getRange(rowIndex, 1, 1, row.length).setValues([row]);
+    /* מוודאים שתאי הסימון בשורה החדשה הם תיבות סימון ולא הטקסט TRUE/FALSE */
+    var checkbox = SpreadsheetApp.newDataValidation().requireCheckbox().build();
+    ['approved', 'industry'].forEach(function (k) {
+      if (col[k] != null) sh.getRange(rowIndex, col[k] + 1).setDataValidation(checkbox);
+    });
     return { ok: true, id: id, code: code };
   } finally {
     lock.releaseLock();
