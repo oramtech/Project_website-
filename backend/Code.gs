@@ -34,7 +34,7 @@ var PUBLIC_COLUMNS = ['id', 'title', 'summary', 'description', 'topic', 'type', 
   'tasks', 'prereq', 'keywords', 'industry', 'posted', 'students', 'contact_email'];
 
 var REQUIRED_COLUMNS = ['approved', 'id', 'title', 'slots', 'taken', 'students', 'code',
-  'contact_email', 'students_details', 'submitted_at', 'assigned_at'];
+  'contact_email', 'students_ids', 'students_details', 'submitted_at', 'assigned_at'];
 
 var TYPES = ['eng', 'research', 'npd'];
 var NATURES = ['experimental', 'computational', 'build'];
@@ -106,7 +106,7 @@ function newProject_(d) {
   if (students && (students.length < min || students.length > max)) {
     throw new Error('הפרויקט מיועד ל' + (min === max ? min : min + '–' + max) + ' סטודנטים, והוזנו ' + students.length + '.');
   }
-  var st = students ? studentsText_(students) : { names: '', details: '' };
+  var st = students ? studentsText_(students) : { names: '', ids: '', details: '' };
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -134,12 +134,14 @@ function newProject_(d) {
       keywords: list_(d.keywords).slice(0, 12).join(', '), industry: d.industry === true,
       posted: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
       source: 'טופס המנחים', students: st.names, code: code, contact_email: email,
-      students_details: st.details, submitted_at: stamp_(), assigned_at: students ? stamp_() : '', notes: ''
+      students_ids: st.ids, students_details: st.details, submitted_at: stamp_(), assigned_at: students ? stamp_() : '', notes: ''
     };
     var row = head.map(function (h) {
       var k = String(h).trim().toLowerCase();
       return rec.hasOwnProperty(k) ? safe_(rec[k]) : '';
     });
+    /* תעודות זהות נשמרות כטקסט, כדי שאפס מוביל לא יימחק */
+    sh.getRange(rowIndex, col.students_ids + 1).setNumberFormat('@');
     sh.getRange(rowIndex, 1, 1, row.length).setValues([row]);
     /* מוודאים שתאי הסימון בשורה החדשה הם תיבות סימון ולא הטקסט TRUE/FALSE */
     var checkbox = SpreadsheetApp.newDataValidation().requireCheckbox().build();
@@ -169,12 +171,13 @@ function parseStudents_(list) {
   });
   return students;
 }
-/* names מוצג באתר; details נשמר בגיליון בלבד */
+/* names מוצג באתר; ids (תעודות זהות, באותו סדר) ו-details נשמרים בגיליון בלבד */
 function studentsText_(students) {
   return {
     names: students.map(function (s) { return s.name; }).join(', '),
+    ids: students.map(function (s) { return s.idnum; }).join(', '),
     details: students.map(function (s) {
-      return s.name + ' | ת״ז ' + s.idnum + ' | ' + s.email + (s.phone ? ' | ' + s.phone : '');
+      return s.name + ' | ' + s.email + (s.phone ? ' | ' + s.phone : '');
     }).join('\n')
   };
 }
@@ -214,6 +217,9 @@ function assignStudents_(d) {
     function put(key, value) { sh.getRange(r + 1, col[key] + 1).setValue(safe_(value)); }
     put('students', prevNames ? prevNames + '; ' + names : names);
     put('students_details', prevDetails ? prevDetails + '\n\n' + details : details);
+    var prevIds = String(row[col.students_ids] || '').trim();
+    sh.getRange(r + 1, col.students_ids + 1).setNumberFormat('@');
+    put('students_ids', prevIds ? prevIds + '; ' + st.ids : st.ids);
     put('taken', taken + 1);
     put('assigned_at', stamp_());
     return { ok: true, id: id, title: String(row[col.title]), students: names, full: taken + 1 >= slots };
