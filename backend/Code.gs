@@ -21,6 +21,8 @@
      POST {action:"update"}    עדכון פרויקט. הפרויקט חוזר להמתין לאישור.
      POST {action:"unassign"}  ביטול שיבוץ הסטודנטים של פרויקט.
 
+   אחרי הזנת הצעה נשלח למנחה מייל עם הפרטים, מספר הפרויקט והקוד (דורש הרשאת שליחת מייל).
+
    לשוניות בגיליון: projects (חובה), supervisors, schedule, settings.
    קוד הכניסה לסגל: בלשונית settings, בשורה access_code. תא ריק = פתוח לכולם.
 
@@ -36,6 +38,7 @@ var TAB_SCHEDULE = 'schedule';
 var TAB_SETTINGS = 'settings';
 var ID_PREFIX = 'ME-27-';      // התחילית של מספרי הפרויקטים החדשים
 var ID_DIGITS = 3;
+var MANAGE_URL = 'https://oramtech.github.io/Project_website-/manage/';   // הקישור לאתר המנחים, מופיע במייל האישור
 
 /* העמודות שהאתר הראשי מקבל. כל עמודה אחרת נשארת בגיליון בלבד.
    contact_email הוא הדוא״ל של המנחה: האתר צריך אותו כדי שמועמדות תישלח ישירות למנחה. */
@@ -204,12 +207,59 @@ function newProject_(d) {
     ['approved', 'industry'].forEach(function (k) {
       if (col[k] != null) sh.getRange(rowIndex, col[k] + 1).setDataValidation(checkbox);
     });
-    return { ok: true, id: id, code: code, taken: !!students, students: st.names };
+    return { ok: true, id: id, code: code, taken: !!students, students: st.names, mailed: mailNewProject_(rec, d.labels), email: rec.contact_email };
   } finally {
     lock.releaseLock();
   }
 }
 
+
+/* ---------------- מייל אישור למנחה ---------------- */
+
+/* נשלח מהחשבון שפרס את הסקריפט. כישלון בשליחה לא מבטל את ההזנה: ההצעה כבר נשמרה בגיליון,
+   והאתר מציג למנחה את המספר והקוד בכל מקרה. מחזיר true אם המייל נשלח. */
+function mailNewProject_(rec, labels) {
+  try {
+    var L = labels && typeof labels === 'object' ? labels : {};
+    var lines = [
+      'שלום ' + (text_(L.supervisor, 120) || rec.supervisor) + ',',
+      '',
+      'הצעת הפרויקט שלך התקבלה. היא תופיע באתר הפרויקטים אחרי אישור האחראי האקדמי.',
+      '',
+      'מספר הפרויקט: ' + rec.id,
+      'הקוד האישי של הפרויקט: ' + rec.code,
+      '',
+      'את הקוד צריך כדי לשבץ סטודנטים, לערוך את ההצעה או לבטל שיבוץ. כדאי לשמור את המייל הזה.',
+      'אתר המנחים: ' + MANAGE_URL,
+      '',
+      '--- הפרטים שהוזנו ---',
+      'כותרת: ' + rec.title,
+      'תקציר: ' + rec.summary,
+      'נושא: ' + (text_(L.topic, 80) || rec.topic),
+      'סוג: ' + (text_(L.type, 80) || rec.type),
+      'אופי העבודה: ' + (text_(L.nature, 120) || rec.nature),
+      'גודל הצוות: ' + (rec.team_max === 1 ? 'סטודנט יחיד' : 'זוג סטודנטים')
+    ];
+    if (rec.cosupervisor) lines.push('מנחה שותף: ' + rec.cosupervisor);
+    if (rec.mentors) lines.push('מנחים נוספים: ' + rec.mentors);
+    if (rec.keywords) lines.push('מילות מפתח: ' + rec.keywords);
+    if (rec.industry) lines.push('בשיתוף התעשייה: כן');
+    if (rec.students) lines.push('סטודנטים משובצים: ' + rec.students);
+    lines.push('', 'תיאור:', rec.description);
+    if (rec.tasks) lines.push('', 'מה עושים בפועל:', rec.tasks);
+    if (rec.prereq) lines.push('', 'מה צריך לדעת מראש:', rec.prereq);
+    lines.push('', 'המייל נשלח אוטומטית ממערכת פרויקטי הגמר של הפקולטה להנדסת מכונות.');
+    MailApp.sendEmail({
+      to: rec.contact_email,
+      subject: 'פרויקט גמר ' + rec.id + ': ההצעה התקבלה',
+      body: lines.join('\n'),
+      name: 'פרויקטי גמר, הנדסת מכונות'
+    });
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
 /* ---------------- פעולות לפי מספר פרויקט וקוד ---------------- */
 
 /* מאתר את שורת הפרויקט ובודק את הקוד. חוסם אחרי ניסיונות כושלים רבים, כדי שאי אפשר יהיה לנחש קוד */

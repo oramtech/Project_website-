@@ -283,7 +283,11 @@
         contact_email: v('contact_email'), coSupervisor: form.coSupervisor.value, mentors: v('mentors'),
         title: v('title'), summary: v('summary'), description: v('description'), tasks: v('tasks'), prereq: v('prereq'),
         keywords: v('keywords'), topic: form.topic.value, type: form.type.value, nature: nature,
-        industry: form.industry.checked, team_min: min, team_max: max
+        industry: form.industry.checked, team_min: min, team_max: max,
+        /* שמות קריאים, למייל האישור בלבד */
+        labels: { topic: SITE.topics[form.topic.value] || form.topic.value, type: SITE.types[form.type.value] || form.type.value,
+          nature: nature.map(function (k) { return SITE.natures[k]; }).join(', '),
+          supervisor: (SUP[form.supervisor.value] || {}).name || v('supervisor_name') }
       };
     }, function (res) {
       var title = form.elements.title.value.trim();
@@ -313,6 +317,7 @@
               '<p class="muted">ההצעה ממתינה לאישור האחראי האקדמי. אחרי האישור היא תופיע באתר הפרויקטים כתפוסה, עם שמות הסטודנטים.</p>'
             : '<p><strong>שמרו את המספר ואת הקוד.</strong> תצטרכו אותם כדי לשבץ סטודנטים לפרויקט. אם הקוד אבד, האחראי האקדמי יכול לשחזר אותו.</p>' +
               '<p class="muted">ההצעה ממתינה לאישור האחראי האקדמי, ותופיע באתר הפרויקטים אחרי האישור.</p>') +
+          (res.mailed ? '<p class="muted">הפרטים, המספר והקוד נשלחו גם בדוא״ל אל <span dir="ltr">' + esc(res.email) + '</span>.</p>' : '') +
           '<div class="btn-row"><button type="button" class="btn" id="copyKeys">העתקת המספר והקוד</button>' +
             '<a class="btn ghost" href="#/new" id="another">הזנת פרויקט נוסף</a></div>' +
         '</section></div>';
