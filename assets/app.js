@@ -487,6 +487,7 @@
       '<h1 class="display">' + esc(p.title) + '</h1><p class="lead">' + esc(p.summary) + '</p></header>' +
       '<div class="pd">' +
         '<article class="pd-main">' +
+          (p.image ? '<figure class="pd-img"><img src="' + esc(p.image) + '" alt="תמונה להמחשת הפרויקט" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"></figure>' : '') +
           '<h2>על הפרויקט</h2>' + p.description.map(function (d) { return '<p>' + esc(d) + '</p>'; }).join('') +
           (p.tasks && p.tasks.length ? '<h2>מה עושים בפועל</h2><ul class="ticks">' + p.tasks.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
           (p.prereq && p.prereq.length ? '<h2>מה צריך לדעת מראש</h2><ul class="ticks">' + p.prereq.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' : '') +
@@ -830,6 +831,34 @@
     cleanup = function () { clearTimeout(qT); };
   }
 
+  /* ======================================================================
+     הצהרת נגישות
+     ====================================================================== */
+  function viewAccessibility() {
+    document.title = 'הצהרת נגישות | פרויקטי גמר';
+    var a = SITE.accessibility || {}, o = SITE.office;
+    var who = a.contactName || o.name, mail = a.contactEmail || o.email, phone = a.contactPhone || o.phone;
+    main.innerHTML =
+      '<div class="wrap prose"><header class="page-head"><h1 class="display h-page">הצהרת נגישות</h1></header>' +
+      '<p>' + esc(SITE.faculty) + ' ב' + esc(SITE.institution) + ' רואה חשיבות במתן שירות שוויוני לכל המשתמשים, ופועלת כדי שאתר פרויקטי הגמר ואתר המנחים יהיו נגישים גם לאנשים עם מוגבלות.</p>' +
+      '<h2>מה נעשה באתר</h2>' +
+      '<p>האתר נבנה במטרה לעמוד בדרישות התקן הישראלי ת״י 5568 ובהנחיות WCAG 2.0 ברמה AA. בין השאר:</p>' +
+      '<ul class="ticks">' +
+        '<li>אפשר להפעיל את כל האתר מהמקלדת, וסימון המיקוד נראה בבירור.</li>' +
+        '<li>בראש כל עמוד יש קישור דילוג לתוכן הראשי.</li>' +
+        '<li>העמודים בנויים עם כותרות, רשימות ותוויות לשדות הטפסים, כך שקורא מסך יכול לנווט בהם.</li>' +
+        '<li>הודעות שגיאה בטפסים ומספר התוצאות ברשימת הפרויקטים מוקראים לקורא המסך.</li>' +
+        '<li>הטקסט נשאר קריא בהגדלה של עד 200%, והאתר מותאם לטלפון.</li>' +
+        '<li>האתר מכבד את הגדרת המערכת להפחתת תנועה.</li>' +
+      '</ul>' +
+      '<h2>מה עדיין לא נגיש</h2>' +
+      '<p>האתר לא עבר בדיקת נגישות חיצונית. תמונות שמנחים מצרפים להצעות פרויקט מוצגות בלי תיאור מילולי מפורט, והמידע שבהן מופיע גם בטקסט של הפרויקט. ייתכן שיימצאו באתר רכיבים נוספים שאינם נגישים במלואם.</p>' +
+      '<h2>נתקלתם בבעיה?</h2>' +
+      '<p>אם משהו באתר לא נגיש לכם, נשמח לדעת ולתקן. פנו אל ' + esc(who) + ': <a href="mailto:' + esc(mail) + '?subject=' + encodeURIComponent('נגישות אתר פרויקטי הגמר') + '" dir="ltr">' + esc(mail) + '</a>' + (phone ? ', <bdi dir="ltr">' + esc(phone) + '</bdi>' : '') + '. כדאי לציין באיזה עמוד נתקלתם בבעיה ובאיזה דפדפן או טכנולוגיה מסייעת השתמשתם.</p>' +
+      (a.updated ? '<p class="muted small">ההצהרה עודכנה ב־' + esc(dfLong.format(parseDate(a.updated))) + '.</p>' : '') +
+      '</div>';
+  }
+
   function viewNotFound() {
     document.title = 'העמוד לא נמצא | פרויקטי גמר';
     main.innerHTML = '<div class="wrap"><div class="empty" style="padding-top:4rem"><h1 class="display h-page" style="margin-bottom:1rem">העמוד לא נמצא</h1><p>ייתכן שהפרויקט הוסר מהרשימה או שהקישור שגוי.</p><a class="btn" href="#/projects">לרשימת הפרויקטים</a></div></div>';
@@ -851,6 +880,7 @@
     else if (a === 'projects') viewProjects(params);
     else if (a === 'archive') viewArchive();
     else if (a === 'day') viewDay(params);
+    else if (a === 'accessibility') viewAccessibility();
     else viewNotFound();
     if (!first && keepScroll !== true) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
     first = false;
@@ -897,6 +927,13 @@
     return '';
   }
   function isYes(v) { return /^(true|yes|y|1|v|x|כן)$/i.test(v); }
+  /* תמונה לפרויקט: רק כתובת https. קישור שיתוף של Google Drive מומר לכתובת שאפשר להציג */
+  function imageURL(v) {
+    v = String(v || '').trim();
+    if (!/^https:\/\/[^\s"'<>]+$/i.test(v)) return '';
+    var m = /drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/.exec(v);
+    return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1200' : v;
+  }
   function rowsToProjects(rows) {
     if (!rows.length) return null;
     var col = {}, out = [], seen = {};
@@ -925,6 +962,7 @@
       if (get('prereq')) p.prereq = cellLines(get('prereq'));
       if (isYes(get('industry'))) p.industry = true;
       if (get('students')) p.students = get('students');
+      var img = imageURL(get('image')); if (img) p.image = img;
       /* ערך שלא מופיע בהגדרות מוצג כמו שהוא: מנחה חדש לפי שמו, נושא או סוג חדש לפי הטקסט */
       [p.supervisor, p.coSupervisor].forEach(function (k) { if (k && !SUP[k]) SUP[k] = { name: k }; });
       /* הדוא״ל שהמנחה מסר בהזנת הפרויקט משלים כתובת שחסרה ברשימת המנחים */

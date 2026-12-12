@@ -13,6 +13,15 @@ window.SITE = {
   year: "תשפ״ז",
   prevYear: "תשפ״ו",
 
+  /* הצהרת הנגישות (#/accessibility). איש הקשר לפניות נגישות; שדה ריק = פרטי המזכירות שלמטה.
+     updated הוא התאריך שמוצג בתחתית ההצהרה. */
+  accessibility: {
+    contactName: "",
+    contactEmail: "",
+    contactPhone: "",
+    updated: "2026-12-12"
+  },
+
   /* הגורם שמרכז את הפרויקטים. מקבל העתק מכל מועמדות. */
   office: {
     name: "מזכירות לימודי הסמכה",

@@ -179,6 +179,7 @@
         f('tasks', 'מה עושים בפועל', { type: 'textarea', noOptional: true, max: 3000, rows: 3, hint: 'משימה בכל שורה.' }) +
         f('prereq', 'מה צריך לדעת מראש', { type: 'textarea', noOptional: true, max: 3000, rows: 3, hint: 'דרישה בכל שורה: קורסים, תוכנות, ניסיון.' }) +
         f('keywords', 'מילות מפתח', { noOptional: true, max: 300, hint: 'מופרדות בפסיקים. עוזרות לסטודנטים למצוא את הפרויקט בחיפוש.' }) +
+        f('image', 'תמונה להמחשה', { noOptional: true, max: 500, attrs: 'dir="ltr" inputmode="url" placeholder="https://"', hint: 'קישור לתמונה (מתחיל ב־https), או קישור שיתוף ציבורי מ־Google Drive. התמונה תוצג בעמוד הפרויקט.' }) +
         '<div class="two">' +
           f('coSupervisor', 'מנחה שותף מהסגל', { type: 'select', noOptional: true, options: '<option value="">אין</option>' + supOptions }) +
           f('mentors', 'מנחים נוספים', { noOptional: true, max: 300, hint: 'מהתעשייה או מחוץ לפקולטה. טקסט חופשי.' }) +
@@ -192,7 +193,7 @@
     if (ep) {
       /* עריכה: ממלאים את הטופס בפרטים הקיימים */
       var E0 = form.elements;
-      ['title', 'summary', 'description', 'tasks', 'prereq', 'keywords', 'mentors', 'contact_email'].forEach(function (k) { E0[k].value = ep[k] || ''; });
+      ['title', 'summary', 'description', 'tasks', 'prereq', 'keywords', 'image', 'mentors', 'contact_email'].forEach(function (k) { E0[k].value = ep[k] || ''; });
       if (SUP[ep.supervisor]) E0.supervisor.value = ep.supervisor;
       else { E0.supervisor.value = '__other'; E0.supervisor_name.value = ep.supervisor || ''; E0.supervisor_name.closest('.field').hidden = false; }
       E0.coSupervisor.value = SUP[ep.coSupervisor] ? ep.coSupervisor : '';
@@ -282,7 +283,7 @@
         supervisor: form.supervisor.value === '__other' ? v('supervisor_name') : form.supervisor.value,
         contact_email: v('contact_email'), coSupervisor: form.coSupervisor.value, mentors: v('mentors'),
         title: v('title'), summary: v('summary'), description: v('description'), tasks: v('tasks'), prereq: v('prereq'),
-        keywords: v('keywords'), topic: form.topic.value, type: form.type.value, nature: nature,
+        keywords: v('keywords'), image: v('image'), topic: form.topic.value, type: form.type.value, nature: nature,
         industry: form.industry.checked, team_min: min, team_max: max,
         /* שמות קריאים, למייל האישור בלבד */
         labels: { topic: SITE.topics[form.topic.value] || form.topic.value, type: SITE.types[form.type.value] || form.type.value,
@@ -358,6 +359,7 @@
           f('id', 'מספר הפרויקט', { required: true, max: 40, attrs: 'dir="ltr" autocomplete="off" placeholder="ME-27-001"' }) +
           f('code', 'קוד הפרויקט', { required: true, max: 20, attrs: 'dir="ltr" autocomplete="off" placeholder="XXXX-XXXX"' }) +
         '</div>' +
+        '<p class="small"><button type="button" class="linkbtn" id="forgotBtn">שכחתי את הקוד</button> <span id="forgotMsg" role="status" aria-live="polite"></span></p>' +
         '<h2>הסטודנטים</h2>' +
         '<div id="students" style="display:grid;gap:1rem"></div>' +
         '<div><button type="button" class="btn ghost" id="addStudent">הוספת סטודנט</button></div>' +
@@ -366,6 +368,8 @@
       '</form></div>';
 
     var form = $('#assignForm'), list = $('#students');
+    /* שכחתי את הקוד: השרת שולח אותו לדוא״ל שרשום על הפרויקט */
+    $('#forgotBtn').addEventListener('click', function () { forgotCode(form.elements.id.value.trim(), this, $('#forgotMsg')); });
     function renumber() {
       var rows = $$('[data-student]', list);
       rows.forEach(function (r, i) {
@@ -498,11 +502,13 @@
           '<span class="hintline">' + (act === 'edit' ? 'אחרי העריכה ההצעה חוזרת להמתין לאישור.' : 'שמות הסטודנטים יימחקו והפרויקט יחזור להיות פנוי.') + '</span></div>' +
           '<p class="formerr" role="alert"></p>' +
           '<div class="btn-row"><button type="button" class="btn" data-act="go-' + act + '">' + (act === 'edit' ? 'המשך לעריכה' : 'ביטול השיבוץ') + '</button>' +
-          '<button type="button" class="btn ghost" data-act="cancel">סגירה</button></div>';
+          '<button type="button" class="btn ghost" data-act="cancel">סגירה</button>' +
+          '<button type="button" class="linkbtn small" data-act="forgot">שכחתי את הקוד</button></div>';
         $('input', box).focus();
         return;
       }
       if (act === 'cancel') { box.hidden = true; box.innerHTML = ''; return; }
+      if (act === 'forgot') { forgotCode(id, e.target, $('.formerr', box)); return; }
       var code = $('input', box).value.trim(), errBox = $('.formerr', box);
       if (!code) { errBox.textContent = 'הזינו את קוד הפרויקט.'; return; }
       e.target.disabled = true;
@@ -515,6 +521,19 @@
     });
 
     if (SITE.api && savedAccess() && savedEmail()) load().then(null, function () { /* יוצג בלחיצה על הכפתור */ });
+  }
+
+  /* ---------------- שכחתי את הקוד ---------------- */
+  /* הקוד לא מוצג באתר: הוא נשלח רק לכתובת הדוא״ל שרשומה על הפרויקט בגיליון */
+  function forgotCode(id, btn, msg) {
+    if (!id) { msg.textContent = 'הזינו קודם את מספר הפרויקט.'; return; }
+    btn.disabled = true; msg.textContent = 'שולח…';
+    post({ action: 'forgot', id: id }).then(function () {
+      msg.textContent = 'אם הפרויקט קיים ורשומה עליו כתובת דוא״ל, הקוד נשלח אליה' + (SITE.mailFrom ? ' מהכתובת ' + SITE.mailFrom : '') + '. כדאי לבדוק גם בתיקיית הספאם.';
+    }, function (err) {
+      btn.disabled = false;
+      msg.textContent = err.fromServer ? err.message : 'השליחה נכשלה. בדקו את החיבור לרשת ונסו שוב.';
+    });
   }
 
   /* ---------------- ניתוב ---------------- */

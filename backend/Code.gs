@@ -20,6 +20,7 @@
      POST {action:"get"}       פרטי פרויקט לעריכה. נדרשים מספר הפרויקט והקוד שלו.
      POST {action:"update"}    עדכון פרויקט. הפרויקט חוזר להמתין לאישור.
      POST {action:"unassign"}  ביטול שיבוץ הסטודנטים של פרויקט.
+     POST {action:"forgot"}    שליחת קוד הפרויקט לדוא״ל שרשום עליו.
 
    אחרי הזנת הצעה נשלח למנחה מייל עם הפרטים, מספר הפרויקט והקוד (דורש הרשאת שליחת מייל).
 
@@ -36,15 +37,21 @@ var TAB = 'projects';
 var TAB_SUPERVISORS = 'supervisors';
 var TAB_SCHEDULE = 'schedule';
 var TAB_SETTINGS = 'settings';
-var ID_PREFIX = 'ME-27-';      // התחילית של מספרי הפרויקטים החדשים
+var ID_PREFIX = 'ME-27-';      // תחילית ברירת המחדל של מספרי הפרויקטים. id_prefix בלשונית settings גובר עליה
 var ID_DIGITS = 3;
-var MANAGE_URL = 'https://oramtech.github.io/Project_website-/manage/';   // הקישור לאתר המנחים, מופיע במייל האישור
+var SITE_URL = 'https://oramtech.github.io/Project_website-/';            // אתר הפרויקטים, מופיע במיילים
+var MANAGE_URL = SITE_URL + 'manage/';                                    // אתר המנחים
+var MAIL_NAME = 'פרויקטי גמר, הנדסת מכונות';                               // שם השולח במיילים
 
 /* העמודות שהאתר הראשי מקבל. כל עמודה אחרת נשארת בגיליון בלבד.
    contact_email הוא הדוא״ל של המנחה: האתר צריך אותו כדי שמועמדות תישלח ישירות למנחה. */
 var PUBLIC_COLUMNS = ['id', 'title', 'summary', 'description', 'topic', 'type', 'nature',
   'supervisor', 'cosupervisor', 'mentors', 'team_min', 'team_max', 'slots', 'taken',
-  'tasks', 'prereq', 'keywords', 'industry', 'posted', 'students', 'contact_email'];
+  'tasks', 'prereq', 'keywords', 'industry', 'posted', 'students', 'contact_email', 'image'];
+
+/* עמודות שהסקריפט מוסיף בעצמו אם הן חסרות: image (קישור לתמונה, מוצג באתר)
+   ו-approved_mail_at (מתי נשלח למנחה מייל על האישור) */
+var EXTRA_COLUMNS = ['image', 'approved_mail_at'];
 
 var REQUIRED_COLUMNS = ['approved', 'id', 'title', 'slots', 'taken', 'students', 'code',
   'contact_email', 'students_ids', 'students_details', 'submitted_at', 'assigned_at'];
@@ -76,6 +83,7 @@ function doPost(e) {
     if (d.action === 'get') return json_(getProject_(d));
     if (d.action === 'update') return json_(updateProject_(d));
     if (d.action === 'unassign') return json_(unassign_(d));
+    if (d.action === 'forgot') return json_(forgotCode_(d));
     return json_({ ok: false, error: 'פעולה לא מוכרת.' });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -85,6 +93,9 @@ function doPost(e) {
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('פרויקטי גמר')
     .addItem('יצירת קודים לפרויקטים שאין להם קוד', 'fillMissingCodes')
+    .addItem('הפעלת מייל אוטומטי למנחה כשהצעה מאושרת', 'installApprovalMail')
+    .addSeparator()
+    .addItem('פתיחת שנה חדשה (העברת הפרויקטים לארכיון)…', 'startNewYear')
     .addToUi();
 }
 
@@ -142,7 +153,8 @@ function projectFields_(d) {
     type: text_(d.type, 20), topic: text_(d.topic, 60),
     cosupervisor: text_(d.coSupervisor, 120), mentors: text_(d.mentors, 300),
     tasks: text_(d.tasks, 3000), prereq: text_(d.prereq, 3000),
-    keywords: list_(d.keywords).slice(0, 12).join(', '), industry: d.industry === true
+    keywords: list_(d.keywords).slice(0, 12).join(', '), industry: d.industry === true,
+    image: text_(d.image, 500)
   };
   var nature = list_(d.nature).filter(function (n) { return NATURES.indexOf(n) > -1; });
   if (!f.title) throw new Error('חסרה כותרת לפרויקט.');
@@ -153,6 +165,7 @@ function projectFields_(d) {
   if (!f.topic) throw new Error('בחרו נושא.');
   if (TYPES.indexOf(f.type) < 0) throw new Error('בחרו את סוג הפרויקט.');
   if (!nature.length) throw new Error('בחרו את אופי העבודה.');
+  if (f.image && !/^https:\/\/[^\s"'<>]+$/i.test(f.image)) throw new Error('הקישור לתמונה צריך להתחיל ב-https://');
   f.nature = nature.join(', ');
   f.team_min = int_(d.team_min, 1, 1, MAX_TEAM_NEW);
   f.team_max = int_(d.team_max, f.team_min, f.team_min, MAX_TEAM_NEW);
@@ -172,16 +185,18 @@ function newProject_(d) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var sh = sheet_(), head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0], col = headerMap_(head);
+    var sh = sheet_();
+    ensureColumns_(sh);
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0], col = headerMap_(head), PREFIX = idPrefix_();
     var ids = sh.getRange(1, col.id + 1, sh.getMaxRows(), 1).getValues();
     var last = 0, top = 0;
     for (var r = 1; r < ids.length; r++) {
       var v = String(ids[r][0]).trim();
       if (!v) continue;
       last = r;
-      if (v.indexOf(ID_PREFIX) === 0) { var n = parseInt(v.slice(ID_PREFIX.length), 10); if (n > top) top = n; }
+      if (v.indexOf(PREFIX) === 0) { var n = parseInt(v.slice(PREFIX.length), 10); if (n > top) top = n; }
     }
-    var id = ID_PREFIX + ('00000' + (top + 1)).slice(-Math.max(ID_DIGITS, String(top + 1).length));
+    var id = PREFIX + ('00000' + (top + 1)).slice(-Math.max(ID_DIGITS, String(top + 1).length));
     var code = newCode_();
     var rowIndex = last + 2;                                   // השורה הריקה הראשונה, במספור של הגיליון
     if (rowIndex > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
@@ -287,7 +302,7 @@ function mailNewProject_(rec, labels) {
       subject: 'פרויקט גמר ' + rec.id + ': ההצעה התקבלה',
       body: lines.join('\n'),
       htmlBody: html,
-      name: 'פרויקטי גמר, הנדסת מכונות'
+      name: MAIL_NAME
     });
     return true;
   } catch (err) {
@@ -372,7 +387,7 @@ function getProject_(d) {
       topic: s('topic'), type: s('type'), nature: list_(s('nature')),
       supervisor: s('supervisor'), coSupervisor: s('cosupervisor'), mentors: s('mentors'),
       team_min: int_(p.get('team_min'), 1, 1, MAX_STUDENTS), team_max: int_(p.get('team_max'), 1, 1, MAX_STUDENTS),
-      tasks: s('tasks'), prereq: s('prereq'), keywords: s('keywords'),
+      tasks: s('tasks'), prereq: s('prereq'), keywords: s('keywords'), image: s('image'),
       industry: isTrue_(p.get('industry')), contact_email: s('contact_email'),
       approved: isTrue_(p.get('approved')), students: s('students'), taken: int_(p.get('taken'), 0, 0, 99)
     }
@@ -384,10 +399,12 @@ function updateProject_(d) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    ensureColumns_(sheet_());
     var p = findProject_(d);
     Object.keys(f).forEach(function (k) { p.put(k, f[k]); });
     /* הצעה שנערכה חוזרת להמתין לאישור האחראי האקדמי */
     if (p.col.approved != null) p.sh.getRange(p.r + 1, p.col.approved + 1).setValue(false);
+    p.put('approved_mail_at', '');                             // אישור מחדש ישלח שוב מייל למנחה
     appendNote_(p, 'נערך על ידי המנחה ב-' + stamp_());
     return { ok: true, id: p.id, title: f.title };
   } finally {
@@ -465,6 +482,183 @@ function fillMissingCodes() {
     }
   }
   SpreadsheetApp.getUi().alert(n ? 'נוצרו קודים ל-' + n + ' פרויקטים.' : 'לכל הפרויקטים כבר יש קוד.');
+}
+
+/* ---------------- שכחתי את הקוד ---------------- */
+
+/* שולח את קוד הפרויקט לדוא״ל שרשום עליו בגיליון (ואם אין, לכתובת המנחה מלשונית supervisors).
+   התשובה זהה בין אם הפרויקט קיים ובין אם לא, כדי שאי אפשר יהיה לברר דרכה אילו פרויקטים קיימים. */
+function forgotCode_(d) {
+  var id = text_(d.id, 40).toUpperCase();
+  if (!id) throw new Error('חסר מספר הפרויקט.');
+  var cache = CacheService.getScriptCache();
+  var one = parseInt(cache.get('forgot:' + id) || '0', 10), all = parseInt(cache.get('forgot:all') || '0', 10);
+  if (one >= 3 || all >= 40) throw new Error('הקוד כבר נשלח כמה פעמים בשעה האחרונה. בדקו בתיבת הדואר (גם בספאם), או פנו לאחראי האקדמי.');
+  cache.put('forgot:' + id, String(one + 1), 3600);
+  cache.put('forgot:all', String(all + 1), 3600);
+
+  var values = sheet_().getDataRange().getDisplayValues(), col = headerMap_(values[0]);
+  for (var r = 1; r < values.length; r++) {
+    var row = values[r];
+    if (String(row[col.id]).trim().toUpperCase() !== id) continue;
+    var code = String(row[col.code]).trim(), to = String(row[col.contact_email]).trim();
+    if (!isEmail_(to) && col.supervisor != null) to = supervisorEmail_(String(row[col.supervisor]).trim());
+    if (code && isEmail_(to)) {
+      try {
+        MailApp.sendEmail({
+          to: to,
+          subject: 'פרויקט גמר ' + id + ': קוד הפרויקט',
+          body: 'קוד הפרויקט ' + id + ' הוא ' + code + '\n' + MANAGE_URL,
+          htmlBody: mailShell_(
+            '<p>שלום,</p><p>התקבלה בקשה לשחזר את הקוד האישי של הפרויקט <b>' + html_(row[col.title]) + '</b>.</p>' +
+            keysTable_(id, code) +
+            '<p>אם לא ביקשת את הקוד, אפשר להתעלם מהמייל הזה.</p>' +
+            '<p><a href="' + html_(MANAGE_URL) + '">כניסה לאתר המנחים</a></p>'),
+          name: MAIL_NAME
+        });
+      } catch (err) { /* התשובה לא חושפת אם המייל נשלח */ }
+    }
+    break;
+  }
+  return { ok: true };
+}
+
+function supervisorEmail_(key) {
+  var sup = tabRows_(TAB_SUPERVISORS, 'key');
+  if (!sup || !key) return '';
+  var ki = sup[0].indexOf('key'), ei = sup[0].indexOf('email');
+  if (ei < 0) return '';
+  for (var s = 1; s < sup.length; s++) if (String(sup[s][ki]).trim() === key) return String(sup[s][ei]).trim();
+  return '';
+}
+
+/* ---------------- מייל למנחה כשההצעה מאושרת ---------------- */
+
+/* מופעל פעם אחת מהתפריט בגיליון. יוצר טריגר שרץ בכל עריכה בגיליון, בשם מי שהפעיל אותו,
+   ולכן המיילים יוצאים מהחשבון שלו. טריגר פשוט (onEdit) לא מורשה לשלוח מייל. */
+function installApprovalMail() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'onApprovalEdit') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onApprovalEdit').forSpreadsheet(ss).onEdit().create();
+  ensureColumns_(sheet_());
+  SpreadsheetApp.getUi().alert('הופעל. מעכשיו, כשמסמנים approved בשורה של הצעה, המנחה מקבל מייל שהפרויקט אושר.\n\nהמייל נשלח פעם אחת לכל אישור, ורק להצעות שיש להן כתובת בעמודה contact_email.');
+}
+
+function onApprovalEdit(e) {
+  try {
+    if (!e || !e.range) return;
+    var sh = e.range.getSheet();
+    if (sh.getName() !== TAB) return;
+    var head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0], col = headerMap_(head);
+    if (col.approved_mail_at == null) return;
+    var c0 = e.range.getColumn(), c1 = e.range.getLastColumn(), a = col.approved + 1;
+    if (a < c0 || a > c1) return;
+    var first = Math.max(2, e.range.getRow()), last = Math.min(e.range.getLastRow(), sh.getLastRow());
+    if (last < first || last - first > 200) return;
+    var values = sh.getRange(first, 1, last - first + 1, head.length).getValues();
+    for (var i = 0; i < values.length; i++) {
+      var row = values[i], id = String(row[col.id]).trim(), to = String(row[col.contact_email]).trim();
+      if (!id || row[col.approved] !== true || String(row[col.approved_mail_at]).trim() || !isEmail_(to)) continue;
+      MailApp.sendEmail({
+        to: to,
+        subject: 'פרויקט גמר ' + id + ': ההצעה אושרה ומוצגת באתר',
+        body: 'הצעת הפרויקט ' + id + ' אושרה ומוצגת באתר: ' + SITE_URL + '#/projects/' + encodeURIComponent(id),
+        htmlBody: mailShell_(
+          '<p>שלום,</p><p>הצעת הפרויקט <b>' + html_(row[col.title]) + '</b> (<span dir="ltr">' + html_(id) + '</span>) אושרה, והיא מוצגת עכשיו לסטודנטים באתר הפרויקטים.</p>' +
+          '<p><a href="' + html_(SITE_URL + '#/projects/' + encodeURIComponent(id)) + '">לעמוד הפרויקט באתר</a></p>' +
+          '<p>כשתבחרו סטודנטים, שבצו אותם באתר המנחים עם מספר הפרויקט והקוד האישי שקיבלתם בהזנה. באתר המנחים אפשר גם לערוך את ההצעה, ולשחזר קוד שאבד.</p>' +
+          '<p><a href="' + html_(MANAGE_URL) + '">כניסה לאתר המנחים</a></p>'),
+        name: MAIL_NAME
+      });
+      sh.getRange(first + i, col.approved_mail_at + 1).setValue(stamp_());
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/* ---------------- פתיחת שנה חדשה ---------------- */
+
+/* מהתפריט בגיליון. מעתיק את לשונית projects ללשונית ארכיון, מרוקן אותה, וקובע תחילית חדשה
+   למספרי הפרויקטים. שום דבר לא נמחק: כל השורות נשארות בלשונית הארכיון, שהאתר לא קורא. */
+function startNewYear() {
+  var ui = SpreadsheetApp.getUi(), ss = SpreadsheetApp.getActiveSpreadsheet(), sh = sheet_();
+  var oldPrefix = idPrefix_(), rows = Math.max(0, sh.getLastRow() - 1);
+  var m = /^(.*?)(\d+)-$/.exec(oldPrefix);
+  var suggest = m ? m[1] + ('000' + (parseInt(m[2], 10) + 1)).slice(-m[2].length) + '-' : oldPrefix;
+  var ask = ui.prompt('פתיחת שנה חדשה',
+    'בלשונית projects יש ' + rows + ' שורות. הן יועברו ללשונית ארכיון, והלשונית projects תתרוקן.\n' +
+    'האתר יציג רשימה ריקה עד שיאושרו הצעות חדשות.\n\n' +
+    'התחילית הנוכחית של מספרי הפרויקטים: ' + oldPrefix + '\nהקלידו את התחילית לשנה החדשה (למשל ' + suggest + '):',
+    ui.ButtonSet.OK_CANCEL);
+  if (ask.getSelectedButton() !== ui.Button.OK) return;
+  var prefix = String(ask.getResponseText()).trim().toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9-]{0,10}-$/.test(prefix)) { ui.alert('תחילית לא תקינה. היא צריכה להכיל אותיות לטיניות, ספרות ומקפים, ולהסתיים במקף. למשל ' + suggest); return; }
+  if (prefix === oldPrefix) { ui.alert('התחילית החדשה זהה לנוכחית. לא בוצע שינוי.'); return; }
+  var sure = ui.alert('לאשר?', 'להעביר ' + rows + ' שורות לארכיון ולהתחיל למספר מ-' + prefix + '001?', ui.ButtonSet.YES_NO);
+  if (sure !== ui.Button.YES) return;
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var name = 'archive ' + oldPrefix.replace(/-+$/, '');
+    if (ss.getSheetByName(name)) name += ' ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH.mm');
+    var copy = sh.copyTo(ss).setName(name);
+    ss.setActiveSheet(copy); ss.moveActiveSheet(ss.getNumSheets());
+    /* מרוקנים רק אחרי שווידאנו שההעתק שלם */
+    if (copy.getLastRow() !== sh.getLastRow() || copy.getLastColumn() !== sh.getLastColumn()) {
+      throw new Error('ההעתקה לארכיון לא הושלמה. הלשונית projects לא שונתה.');
+    }
+    if (sh.getMaxRows() > 1) sh.getRange(2, 1, sh.getMaxRows() - 1, sh.getMaxColumns()).clearContent();
+    setSetting_('id_prefix', prefix);
+    ss.setActiveSheet(sh);
+    ui.alert('בוצע. ' + rows + ' שורות נשמרו בלשונית "' + name + '", והפרויקט הבא יקבל את המספר ' + prefix + '001.');
+  } catch (err) {
+    ui.alert('הפעולה נכשלה: ' + (err.message || err));
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* התחילית של מספרי הפרויקטים החדשים: מלשונית settings (id_prefix), ואם אין, ברירת המחדל שבראש הקובץ */
+function idPrefix_() {
+  var p = setting_('id_prefix').toUpperCase();
+  return /^[A-Z0-9][A-Z0-9-]{0,10}-$/.test(p) ? p : ID_PREFIX;
+}
+function setSetting_(key, value) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(TAB_SETTINGS) || ss.insertSheet(TAB_SETTINGS);
+  var values = sh.getDataRange().getDisplayValues();
+  for (var r = 0; r < values.length; r++) {
+    if (String(values[r][0]).trim().toLowerCase() === key) { sh.getRange(r + 1, 2).setValue(value); return; }
+  }
+  sh.appendRow([key, value]);
+}
+
+/* עמודות שנוספו אחרי הקמת הגיליון נוצרות אוטומטית בסוף שורת הכותרות */
+function ensureColumns_(sh) {
+  var head = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  EXTRA_COLUMNS.forEach(function (k) {
+    if (head.indexOf(k) > -1) return;
+    var c = sh.getLastColumn() + 1;
+    if (c > sh.getMaxColumns()) sh.insertColumnAfter(sh.getMaxColumns());
+    sh.getRange(1, c).setValue(k);
+    head.push(k);
+  });
+}
+
+/* מעטפת משותפת למיילים: עברית מימין לשמאל */
+function mailShell_(inner) {
+  return '<div dir="rtl" lang="he" style="direction:rtl;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1c2333;">' + inner +
+    '<p style="color:#7a8499;font-size:13px;margin-top:22px;">המייל נשלח אוטומטית ממערכת פרויקטי הגמר של הפקולטה להנדסת מכונות.</p></div>';
+}
+function keysTable_(id, code) {
+  var key = 'display:inline-block;direction:ltr;unicode-bidi:embed;font-family:Consolas,monospace;font-size:18px;font-weight:bold;letter-spacing:1px;';
+  var td = 'padding:10px 14px;text-align:right;';
+  return '<table dir="rtl" cellspacing="0" cellpadding="0" style="direction:rtl;border-collapse:collapse;background:#f3f5fa;margin:12px 0;">' +
+    '<tr><td style="' + td + '">מספר הפרויקט</td><td style="' + td + '"><span dir="ltr" style="' + key + '">' + html_(id) + '</span></td></tr>' +
+    '<tr><td style="' + td + '">הקוד האישי של הפרויקט</td><td style="' + td + '"><span dir="ltr" style="' + key + '">' + html_(code) + '</span></td></tr></table>';
 }
 
 /* ---------------- עזרים ---------------- */
