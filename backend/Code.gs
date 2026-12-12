@@ -33,6 +33,7 @@
    אחרי כל שינוי בקוד: Deploy ← Manage deployments ← Edit ← New version.
 ------------------------------------------------------------------- */
 
+var VERSION = '2026-12-12f';     // מוחזר ב-GET, כדי לדעת איזו גרסה פרוסה
 var TAB = 'projects';
 var TAB_SUPERVISORS = 'supervisors';
 var TAB_SCHEDULE = 'schedule';
@@ -67,7 +68,7 @@ var IMAGE_FOLDER = 'פרויקטי גמר – תמונות';             // הת
 
 function doGet(e) {
   try {
-    var out = { ok: true, supervisors: tabRows_(TAB_SUPERVISORS, 'key'), schedule: tabRows_(TAB_SCHEDULE, 'id') };
+    var out = { ok: true, version: VERSION, supervisors: tabRows_(TAB_SUPERVISORS, 'key'), schedule: tabRows_(TAB_SCHEDULE, 'id') };
     if (!(e && e.parameter && e.parameter.only === 'meta')) out.rows = publicRows_();
     return json_(out);
   } catch (err) {
@@ -96,6 +97,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('פרויקטי גמר')
     .addItem('יצירת קודים לפרויקטים שאין להם קוד', 'fillMissingCodes')
     .addItem('הפעלת מייל אוטומטי למנחה כשהצעה מאושרת', 'installApprovalMail')
+    .addItem('בדיקת הרשאת Drive ותיקיית התמונות', 'checkImageFolder')
     .addSeparator()
     .addItem('פתיחת שנה חדשה (העברת הפרויקטים לארכיון)…', 'startNewYear')
     .addToUi();
@@ -225,7 +227,7 @@ function newProject_(d) {
     ['approved', 'industry'].forEach(function (k) {
       if (col[k] != null) sh.getRange(rowIndex, col[k] + 1).setDataValidation(checkbox);
     });
-    return { ok: true, id: id, code: code, taken: !!students, students: st.names, mailed: mailNewProject_(rec, d.labels), email: rec.contact_email };
+    return { ok: true, id: id, code: code, taken: !!students, students: st.names, mailed: mailNewProject_(rec, d.labels), email: rec.contact_email, image: rec.image || '' };
   } finally {
     lock.releaseLock();
   }
@@ -608,6 +610,15 @@ function saveImage_(b64, label) {
   } catch (err) {
     throw new Error('העלאת התמונה נכשלה. אפשר לשלוח את ההצעה בלי תמונה, או להדביק קישור לתמונה במקום קובץ.');
   }
+}
+
+/* מהתפריט בגיליון: מוודא שלסקריפט יש הרשאת Drive ושתיקיית התמונות קיימת.
+   ההרצה הראשונה היא שפותחת את חלון ההרשאות של Google. */
+function checkImageFolder() {
+  var folder = null, folderId = setting_('image_folder_id');
+  if (folderId) { try { folder = DriveApp.getFolderById(folderId); } catch (err) { folder = null; } }
+  if (!folder) { folder = DriveApp.createFolder(IMAGE_FOLDER); setSetting_('image_folder_id', folder.getId()); }
+  SpreadsheetApp.getUi().alert('הרשאת Drive תקינה.\n\nהתמונות נשמרות בתיקייה "' + folder.getName() + '":\n' + folder.getUrl());
 }
 
 /* ---------------- פתיחת שנה חדשה ---------------- */
