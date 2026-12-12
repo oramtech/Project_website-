@@ -295,7 +295,7 @@
       $$('input[name=nature]', form).forEach(function (el) { el.checked = el.value === 'experimental' || el.value === 'computational'; });
       E.industry.checked = false;
       E.team.value = '2';
-      E.image.value = 'https://arxiv.org/html/2603.03489v1/figure2.png';   // תרשים מערכת הניסוי מתוך המאמר של המעבדה
+      E.image.value = 'https://arxiv.org/html/2603.03489v1/figure5.png';   // גל הלם עובר דרך היצרות: שלירן מחושב ושדות לחץ, מתוך המאמר של המעבדה
       E.taken_now.checked = false; stToggle();
       clearErrors(form); toast('הטופס מולא בנתוני דוגמה');
       $('button[type=submit]', form).scrollIntoView({ block: 'center' });
