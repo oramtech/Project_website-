@@ -103,6 +103,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top-in{display:flex;align-items:center;justify-content:space-between;gap:1rem 2rem;flex-wrap:wrap;padding-block:.85rem}
 .brand{display:flex;align-items:center;gap:.8rem;color:inherit;text-decoration:none}
 .brand svg{color:var(--gold);flex:none}
+.brand-logo{flex:none;width:88px;height:84px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
+@media (max-width:640px){.brand-logo{width:60px;height:57px}}
 .brand-text{display:grid;line-height:1.15}
 .brand-text b{font-stretch:68%;font-weight:800;font-size:1.5rem}
 .brand-text small{font-size:.8125rem;color:var(--on-navy-2)}
