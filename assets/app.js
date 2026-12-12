@@ -362,7 +362,7 @@
         '</details>' +
         '<section aria-label="תוצאות">' +
           '<div class="results-bar"><strong id="count" role="status" aria-live="polite"></strong>' +
-            '<label>מיון <select id="sort">' + [['rel', 'המתאימים ביותר'], ['new', 'חדשים קודם'], ['sup', 'לפי מנחה'], ['title', 'לפי כותרת']].map(function (o) { return '<option value="' + o[0] + '"' + (F.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
+            '<label>מיון <select id="sort">' + [['rel', 'המתאימים ביותר'], ['new', 'חדשים קודם'], ['sup', 'לפי מנחה'], ['title', 'לפי כותרת'], ['id', 'לפי מספר פרויקט']].map(function (o) { return '<option value="' + o[0] + '"' + (F.sort === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label></div>' +
           '<div class="chips" id="chips" aria-label="סינון פעיל"></div>' +
           '<ul id="list"></ul><div id="none"></div>' +
         '</section>' +
@@ -375,7 +375,8 @@
         rel: function (a, b) { return (tokens(F.q).length ? score(b) - score(a) : 0) || (isOpen(b) - isOpen(a)) || (a.posted < b.posted ? 1 : -1); },
         'new': function (a, b) { return a.posted < b.posted ? 1 : a.posted > b.posted ? -1 : 0; },
         sup: function (a, b) { return SUP[a.supervisor].name.localeCompare(SUP[b.supervisor].name, 'he') || a.title.localeCompare(b.title, 'he'); },
-        title: function (a, b) { return a.title.localeCompare(b.title, 'he'); }
+        title: function (a, b) { return a.title.localeCompare(b.title, 'he'); },
+        id: function (a, b) { return String(a.id).localeCompare(String(b.id), 'en', { numeric: true }); }
       };
       list.sort(cmp[F.sort] || cmp.rel);
       $('#list').innerHTML = list.map(function (p) { return projectRow(p, re); }).join('');
