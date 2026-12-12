@@ -60,6 +60,8 @@ var TYPES = ['eng', 'research', 'npd'];
 var NATURES = ['experimental', 'computational', 'build'];
 var MAX_STUDENTS = 2;       // גודל הצוות המרבי בשיבוץ
 var MAX_TEAM_NEW = 2;       // גודל הצוות המרבי בפרויקט חדש
+var MAX_IMAGE_BYTES = 3 * 1024 * 1024;                 // גודל מרבי לתמונה שמועלית (אחרי ההקטנה בדפדפן)
+var IMAGE_FOLDER = 'פרויקטי גמר – תמונות';             // התיקייה ב-Drive שבה נשמרות התמונות
 
 /* ---------------- נקודות הכניסה ---------------- */
 
@@ -181,6 +183,7 @@ function newProject_(d) {
     throw new Error('הפרויקט מיועד ל' + (min === max ? min : min + '–' + max) + ' סטודנטים, והוזנו ' + students.length + '.');
   }
   var st = students ? studentsText_(students) : { names: '', ids: '', details: '' };
+  if (d.image_data) f.image = saveImage_(d.image_data, f.title);   // קובץ שהועלה גובר על קישור
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -401,6 +404,7 @@ function updateProject_(d) {
   try {
     ensureColumns_(sheet_());
     var p = findProject_(d);
+    if (d.image_data) f.image = saveImage_(d.image_data, p.id + ' ' + f.title);   // רק אחרי שהקוד נבדק
     Object.keys(f).forEach(function (k) { p.put(k, f[k]); });
     /* הצעה שנערכה חוזרת להמתין לאישור האחראי האקדמי */
     if (p.col.approved != null) p.sh.getRange(p.r + 1, p.col.approved + 1).setValue(false);
@@ -576,6 +580,33 @@ function onApprovalEdit(e) {
     }
   } catch (err) {
     console.error(err);
+  }
+}
+
+/* ---------------- העלאת תמונה ---------------- */
+
+/* שומר תמונה שהמנחה העלה בטופס בתיקייה ב-Drive של החשבון שפרס את הסקריפט, פותח אותה לצפייה
+   בקישור, ומחזיר את הקישור (נכתב בעמודה image). הדפדפן כבר הקטין את התמונה והמיר אותה ל-JPEG.
+   מזהה התיקייה נשמר בלשונית settings (image_folder_id), ואפשר להחליף אותו שם בתיקייה אחרת. */
+function saveImage_(b64, label) {
+  var bytes;
+  try { bytes = Utilities.base64Decode(String(b64)); } catch (err) { throw new Error('קובץ התמונה לא תקין.'); }
+  if (bytes.length > MAX_IMAGE_BYTES) throw new Error('התמונה גדולה מדי.');
+  /* רק JPEG: שלושת הבתים הראשונים הם FF D8 FF (ב-Apps Script בתים הם מספרים מסומנים) */
+  if (bytes.length < 100 || (bytes[0] & 255) !== 0xFF || (bytes[1] & 255) !== 0xD8 || (bytes[2] & 255) !== 0xFF) throw new Error('קובץ התמונה לא תקין.');
+  try {
+    var folder = null, folderId = setting_('image_folder_id');
+    if (folderId) { try { folder = DriveApp.getFolderById(folderId); } catch (err) { folder = null; } }
+    if (!folder) {
+      folder = DriveApp.createFolder(IMAGE_FOLDER);
+      setSetting_('image_folder_id', folder.getId());
+    }
+    var name = String(label || 'project').replace(/[\\\/:*?"<>|\n]/g, ' ').slice(0, 80) + ' ' + stamp_().replace(':', '.') + '.jpg';
+    var file = folder.createFile(Utilities.newBlob(bytes, 'image/jpeg', name));
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    return 'https://drive.google.com/file/d/' + file.getId() + '/view';
+  } catch (err) {
+    throw new Error('העלאת התמונה נכשלה. אפשר לשלוח את ההצעה בלי תמונה, או להדביק קישור לתמונה במקום קובץ.');
   }
 }
 

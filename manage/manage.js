@@ -7,6 +7,7 @@
   var SITE = window.SITE, SUP = window.SUPERVISORS || {};
   var main = document.getElementById('main');
   var MAX_STUDENTS = 2;
+  var IMAGE_MAX_SIDE = 1600;   // הצלע הארוכה של תמונה שמועלית, בפיקסלים
 
   function $(s, r) { return (r || document).querySelector(s); }
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
@@ -179,7 +180,11 @@
         f('tasks', 'מה עושים בפועל', { type: 'textarea', noOptional: true, max: 3000, rows: 3, hint: 'משימה בכל שורה.' }) +
         f('prereq', 'מה צריך לדעת מראש', { type: 'textarea', noOptional: true, max: 3000, rows: 3, hint: 'דרישה בכל שורה: קורסים, תוכנות, ניסיון.' }) +
         f('keywords', 'מילות מפתח', { noOptional: true, max: 300, hint: 'מופרדות בפסיקים. עוזרות לסטודנטים למצוא את הפרויקט בחיפוש.' }) +
-        f('image', 'תמונה להמחשה', { noOptional: true, max: 500, attrs: 'dir="ltr" inputmode="url" placeholder="https://"', hint: 'קישור לתמונה (מתחיל ב־https), או קישור שיתוף ציבורי מ־Google Drive. התמונה תוצג בעמוד הפרויקט.' }) +
+        '<div class="field" id="imgField"><label for="f_imageFile">תמונה להמחשה</label>' +
+          '<input id="f_imageFile" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp">' +
+          '<span class="hintline">צילום, תרשים או הדמיה. קובץ JPEG או PNG; התמונה מוקטנת אוטומטית לפני השליחה ותוצג בעמוד הפרויקט.</span>' +
+          '<div class="img-preview" id="imgPreview" hidden><img alt="תצוגה מקדימה של התמונה שנבחרה"><button type="button" class="linkbtn small" id="imgClear">הסרת התמונה</button></div></div>' +
+        f('image', 'או קישור לתמונה', { noOptional: true, max: 500, attrs: 'dir="ltr" inputmode="url" placeholder="https://"', hint: 'למי שהתמונה שלו כבר נמצאת ברשת. אם נבחר קובץ, הקישור לא נשמר.' }) +
         '<div class="two">' +
           f('coSupervisor', 'מנחה שותף מהסגל', { type: 'select', noOptional: true, options: '<option value="">אין</option>' + supOptions }) +
           f('mentors', 'מנחים נוספים', { noOptional: true, max: 300, hint: 'מהתעשייה או מחוץ לפקולטה. טקסט חופשי.' }) +
@@ -203,6 +208,39 @@
       E0.industry.checked = !!ep.industry;
       E0.team.value = String(Math.min(2, ep.team_max || ep.team_min || 2));
     }
+
+    /* תמונה שהועלתה: מוקטנת בדפדפן ומומרת ל-JPEG, כדי שגם צילום גדול מטלפון יישלח מהר */
+    var imageData = '', imgInput = form.elements.imageFile, imgPrev = $('#imgPreview');
+    function imgClear(msg) {
+      imageData = ''; imgInput.value = ''; imgPrev.hidden = true; $('img', imgPrev).removeAttribute('src');
+      var box = $('#imgField'), old = $('.err', box); if (old) old.remove(); box.classList.remove('bad');
+      if (msg) markBad(imgInput, msg);
+    }
+    imgInput.addEventListener('change', function () {
+      var file = imgInput.files && imgInput.files[0];
+      if (!file) return imgClear();
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return imgClear('אפשר להעלות רק תמונת JPEG, PNG או WebP.');
+      if (file.size > 25 * 1024 * 1024) return imgClear('הקובץ גדול מדי (עד 25MB).');
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, IMAGE_MAX_SIDE / Math.max(im.naturalWidth, im.naturalHeight));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);     // רקע לבן במקום שקיפות
+        ctx.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        var data = c.toDataURL('image/jpeg', 0.85);
+        if (data.length > 2600000) data = c.toDataURL('image/jpeg', 0.6);
+        if (data.length > 3900000) return imgClear('התמונה גדולה מדי גם אחרי ההקטנה. נסו תמונה אחרת.');
+        imgClear();
+        imageData = data.slice(data.indexOf(',') + 1);
+        $('img', imgPrev).src = data; imgPrev.hidden = false; dirty = true;
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); imgClear('לא הצלחנו לקרוא את הקובץ כתמונה.'); };
+      im.src = url;
+    });
+    $('#imgClear').addEventListener('click', function () { imgClear(); });
     var nameField = form.supervisor_name.closest('.field');
     form.supervisor.addEventListener('change', function () {
       nameField.hidden = form.supervisor.value !== '__other';
@@ -284,7 +322,7 @@
         supervisor: form.supervisor.value === '__other' ? v('supervisor_name') : form.supervisor.value,
         contact_email: v('contact_email'), coSupervisor: form.coSupervisor.value, mentors: v('mentors'),
         title: v('title'), summary: v('summary'), description: v('description'), tasks: v('tasks'), prereq: v('prereq'),
-        keywords: v('keywords'), image: v('image'), topic: form.topic.value, type: form.type.value, nature: nature,
+        keywords: v('keywords'), image: imageData ? '' : v('image'), image_data: imageData, topic: form.topic.value, type: form.type.value, nature: nature,
         industry: form.industry.checked, team_min: min, team_max: max,
         /* שמות קריאים, למייל האישור בלבד */
         labels: { topic: SITE.topics[form.topic.value] || form.topic.value, type: SITE.types[form.type.value] || form.type.value,

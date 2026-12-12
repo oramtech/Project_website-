@@ -30,3 +30,6 @@
 @media (max-width:40rem){
   .three,.keys{grid-template-columns:1fr}
 }
+.field input[type=file]{padding:.55rem .7rem;background:#fff;cursor:pointer}
+.img-preview{display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-top:.6rem}
+.img-preview img{max-width:min(100%,22rem);max-height:14rem;border-radius:10px;border:1px solid #dfe3ee;background:#fff}
