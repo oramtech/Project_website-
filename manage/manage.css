@@ -4,7 +4,10 @@
 .form h2{font-size:1.25rem;font-weight:700;margin-top:1rem;padding-top:1.25rem;border-top:1px solid var(--line)}
 .form h2:first-child{margin-top:0;padding-top:0;border-top:0}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;align-items:start}
-.checks{display:flex;gap:.25rem 1.5rem;flex-wrap:wrap}
+.checks{display:flex;gap:.25rem 1.75rem;flex-wrap:wrap}
+/* תיבת סימון בתוך שדה: בלי הרוחב המלא והמסגרת של שדות הטקסט, וצמודה לטקסט שלה */
+.field .opt{white-space:nowrap}
+.field .opt input{width:1.05rem;height:1.05rem;padding:0;border:0;border-radius:0;flex:none}
 .hp{position:absolute;inset-inline-start:-999rem;width:1px;height:1px;overflow:hidden}
 .student{display:grid;gap:.75rem;padding:1rem;border-radius:10px;box-shadow:inset 0 0 0 1px var(--line)}
 .student-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;font-weight:700}
