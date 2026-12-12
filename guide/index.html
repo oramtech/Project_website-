@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>מדריך למנחה: פרויקטי גמר, הפקולטה להנדסת מכונות</title>
+<style>
+@font-face{font-family:"Noto Sans Hebrew Variable";font-style:normal;font-weight:100 900;font-stretch:62.5% 100%;src:url("../assets/fonts/noto-sans-hebrew-hebrew.woff2") format("woff2");unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:"Noto Sans Hebrew Variable";font-style:normal;font-weight:100 900;font-stretch:62.5% 100%;src:url("../assets/fonts/noto-sans-hebrew-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--navy:#0B2559;--navy-2:#123C99;--ink:#0B1D45;--ink-2:#4A5878;--line:#D7DDEA;--bg:#F3F5FA;--gold:#D4A72C;--gold-soft:#FAEFD0;--gold-ink:#6B4E00;--blue-soft:#E6ECFA;--green:#1E7B55;--green-soft:#DDF1E7}
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:"Noto Sans Hebrew Variable",Arial,sans-serif;color:var(--ink);font-size:10.6pt;line-height:1.6;background:#888}
+.page{width:210mm;height:297mm;background:#fff;position:relative;overflow:hidden;page-break-after:always;break-after:page;padding:20mm 18mm 18mm}
+.page:last-child{page-break-after:auto;break-after:auto}
+h1,h2,h3{font-stretch:72%;font-weight:800;line-height:1.12}
+bdi,.ltr{direction:ltr;unicode-bidi:isolate}
+b,strong{font-weight:700}
+
+/* כותרת עליונה ותחתונה של עמוד */
+.run{position:absolute;top:9mm;inset-inline:18mm;display:flex;justify-content:space-between;font-size:8pt;color:var(--ink-2);letter-spacing:.02em}
+.run b{color:var(--navy)}
+.folio{position:absolute;bottom:9mm;inset-inline:18mm;display:flex;justify-content:space-between;align-items:center;font-size:8pt;color:var(--ink-2);border-top:1px solid var(--line);padding-top:3mm}
+.folio .n{font-weight:800;color:var(--navy);font-size:10pt}
+
+/* שער */
+.cover{background:var(--navy);color:#fff;padding:0}
+.cover svg.art{position:absolute;inset:0;width:100%;height:100%}
+.cover .in{position:absolute;inset:0;padding:22mm 20mm;display:flex;flex-direction:column}
+.cover .logo{width:34mm;height:32.5mm;background:#fff;border-radius:4mm;padding:1.5mm;object-fit:contain}
+.cover .kicker{margin-top:58mm;font-size:12pt;letter-spacing:.08em;color:var(--gold);font-weight:700}
+.cover h1{font-size:64pt;margin-top:3mm;font-stretch:66%;font-weight:900;letter-spacing:-.01em}
+.cover .sub{font-size:17pt;margin-top:6mm;max-width:130mm;color:#DCE4F6;line-height:1.45;font-weight:400}
+.cover .chips{display:flex;gap:3mm;margin-top:11mm;flex-wrap:wrap}
+.cover .chips span{border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:1.4mm 4.5mm;font-size:10pt;color:#fff}
+.cover .foot{margin-top:auto;display:flex;justify-content:flex-start;gap:14mm;align-items:flex-end;font-size:10pt;color:#BCC8E6}
+.cover .foot b{display:block;color:#fff;font-size:12pt}
+.cover .bar{position:absolute;bottom:0;inset-inline:0;height:4mm;background:var(--gold)}
+
+/* כותרות פרק */
+.eyebrow{font-size:9pt;font-weight:700;letter-spacing:.1em;color:var(--gold-ink);background:var(--gold-soft);display:inline-block;padding:.8mm 3.2mm;border-radius:99px}
+.title{font-size:30pt;margin-top:3mm;color:var(--navy)}
+.lead{font-size:12pt;color:var(--ink-2);margin-top:3mm;max-width:150mm;line-height:1.55}
+.step-head{display:flex;gap:6mm;align-items:center}
+.step-num{flex:none;width:21mm;height:21mm;border-radius:6mm;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:30pt;font-weight:900;font-stretch:70%;box-shadow:2mm 2mm 0 var(--gold)}
+.step-head .title{margin-top:1mm;font-size:27pt}
+h3{font-size:13pt;color:var(--navy);margin-bottom:1.5mm}
+
+/* שני האתרים */
+.sites{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:8mm}
+.site{border-radius:5mm;padding:6mm;position:relative;overflow:hidden}
+.site.a{background:var(--navy);color:#fff}
+.site.b{background:var(--blue-soft)}
+.site h3{font-size:16pt;color:inherit}
+.site .who{font-size:8.5pt;font-weight:700;letter-spacing:.08em;opacity:.8}
+.site p{margin-top:2mm;font-size:10pt}
+.site .url{display:block;margin-top:4mm;font-size:8.6pt;direction:ltr;text-align:left;font-weight:600;padding:1.6mm 3mm;border-radius:2mm;background:rgba(255,255,255,.14)}
+.site.b .url{background:#fff;color:var(--navy-2)}
+.site svg{position:absolute;left:-6mm;bottom:-8mm;width:34mm;height:34mm;opacity:.14}
+
+/* תרשים הזרימה */
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:9mm;position:relative}
+.flow .f{text-align:center;padding:0 1.5mm;position:relative}
+.flow .dot{width:15mm;height:15mm;border-radius:50%;margin:0 auto;display:grid;place-items:center;background:#fff;border:.8mm solid var(--navy);color:var(--navy);position:relative;z-index:1}
+.flow .f.you .dot{background:var(--navy);color:#fff}
+.flow .f.auto .dot{border-color:var(--gold);color:var(--gold-ink);background:var(--gold-soft)}
+.flow .dot svg{width:7.5mm;height:7.5mm}
+.flow .f::before{content:"";position:absolute;top:7.1mm;right:50%;width:100%;height:.8mm;background:var(--line)}
+.flow .f:last-child::before{display:none}
+.flow b{display:block;margin-top:2.5mm;font-size:10.5pt;color:var(--navy);line-height:1.25}
+.flow span{display:block;font-size:8.6pt;color:var(--ink-2);line-height:1.4;margin-top:1mm}
+.flow .tag{display:inline-block;margin-top:2mm;font-size:7.4pt;font-weight:700;border-radius:99px;padding:.3mm 2.4mm;background:var(--navy);color:#fff}
+.flow .auto .tag{background:var(--gold-soft);color:var(--gold-ink)}
+.flow .stu .tag{background:var(--blue-soft);color:var(--navy-2)}
+
+/* כרטיסים, רשימות */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6mm}
+.card{border:1px solid var(--line);border-radius:4mm;padding:5mm}
+.card.soft{background:var(--bg);border-color:transparent}
+.need{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;margin-top:4mm}
+.need div{background:var(--bg);border-radius:4mm;padding:4.5mm}
+.need svg{width:8mm;height:8mm;color:var(--navy-2)}
+.need b{display:block;margin-top:1.5mm;font-size:10.6pt}
+.need span{font-size:9pt;color:var(--ink-2);display:block;line-height:1.45}
+ul.ticks{list-style:none;display:grid;gap:1.6mm}
+ul.ticks li{padding-inline-start:6mm;position:relative;font-size:10pt;line-height:1.5}
+ul.ticks li::before{content:"";position:absolute;inset-inline-start:0;top:1.6mm;width:3.4mm;height:3.4mm;border-radius:50%;background:var(--gold)}
+ul.ticks li::after{content:"";position:absolute;inset-inline-start:1.05mm;top:2.3mm;width:1.2mm;height:1.9mm;border:solid #fff;border-width:0 .45mm .45mm 0;transform:rotate(40deg)}
+ol.nums{list-style:none;counter-reset:n;display:grid;gap:2.4mm}
+ol.nums li{counter-increment:n;padding-inline-start:8.5mm;position:relative;font-size:10pt;line-height:1.5}
+ol.nums li::before{content:counter(n);position:absolute;inset-inline-start:0;top:.3mm;width:5.6mm;height:5.6mm;border-radius:50%;background:var(--navy);color:#fff;font-weight:800;font-size:8.5pt;display:grid;place-items:center}
+.note{background:var(--gold-soft);color:var(--gold-ink);border-radius:3.5mm;padding:3.5mm 4.5mm;font-size:9.6pt;line-height:1.5;display:flex;gap:3mm;align-items:flex-start}
+.note svg{flex:none;width:5.5mm;height:5.5mm;margin-top:.4mm}
+.note.blue{background:var(--blue-soft);color:var(--navy)}
+.note.green{background:var(--green-soft);color:#0F4D34}
+.kbd{display:inline-block;font-weight:700;font-size:9pt;border:1px solid var(--line);border-bottom-width:.6mm;border-radius:1.6mm;padding:0 1.8mm;background:#fff;color:var(--navy);white-space:nowrap}
+.pill{display:inline-block;border-radius:99px;font-size:8.4pt;font-weight:700;padding:.2mm 2.6mm;white-space:nowrap}
+.pill.wait{background:var(--blue-soft);color:var(--navy-2)}
+.pill.open{background:var(--gold-soft);color:var(--gold-ink)}
+.pill.full{border:1px solid #A9B4CE;color:var(--ink-2)}
+
+/* צילומי מסך */
+.shot{border-radius:3.5mm;overflow:hidden;border:1px solid #C9D2E6;box-shadow:0 2mm 6mm rgba(11,37,89,.13);background:#fff;position:relative}
+.shot .chrome{height:6mm;background:#E9EDF6;display:flex;align-items:center;gap:1.3mm;padding-inline:3mm;direction:ltr}
+.shot .chrome i{width:1.9mm;height:1.9mm;border-radius:50%;background:#C3CBDE}
+.shot .chrome em{flex:1;margin-left:3mm;height:3.4mm;border-radius:99px;background:#fff;font-style:normal;font-size:6.4pt;color:#7A869F;padding-left:3mm;line-height:3.4mm;text-align:left}
+.shot .view{overflow:hidden}
+.shot img{display:block;width:100%}
+.split{display:grid;gap:7mm;align-items:start;margin-top:7mm}
+.split.s55{grid-template-columns:55fr 45fr}
+.split.s50{grid-template-columns:1fr 1fr}
+.split.s45{grid-template-columns:45fr 55fr}
+.stack{display:grid;gap:4.5mm}
+.caption{font-size:8.4pt;color:var(--ink-2);margin-top:1.8mm;text-align:center}
+
+/* טבלת שדות */
+table.fields{width:100%;border-collapse:collapse;font-size:9.4pt}
+table.fields td{padding:1.5mm 0;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+table.fields td:first-child{font-weight:700;white-space:nowrap;padding-inline-end:4mm;color:var(--navy);width:1%}
+table.fields tr:last-child td{border-bottom:0}
+
+/* מפתחות */
+.keys{display:grid;grid-template-columns:1fr 1fr;gap:3mm;margin-top:3mm}
+.keys div{background:var(--blue-soft);border-radius:3mm;padding:3mm 4mm}
+.keys span{display:block;font-size:8.2pt;color:var(--ink-2)}
+.keys b{white-space:nowrap;font-size:11.5pt;direction:ltr;display:block;text-align:right;letter-spacing:.03em;color:var(--navy)}
+
+/* מייל לדוגמה */
+.mail{border:1px solid var(--line);border-radius:3.5mm;overflow:hidden;font-size:8.8pt;line-height:1.5}
+.mail .h{background:var(--bg);padding:2.6mm 4mm;border-bottom:1px solid var(--line);color:var(--ink-2)}
+.mail .h b{color:var(--ink)}
+.mail .b{padding:3.5mm 4mm;white-space:pre-line}
+
+/* שאלות */
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:4.5mm 7mm;margin-top:7mm}
+.faq div{border-inline-start:.9mm solid var(--gold);padding-inline-start:4mm}
+.faq b{display:block;color:var(--navy);font-size:10.6pt;line-height:1.35}
+.faq p{font-size:9.5pt;color:var(--ink-2);margin-top:1mm;line-height:1.5}
+.contact{margin-top:8mm;background:var(--navy);color:#fff;border-radius:5mm;padding:6mm 7mm;display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:6mm;align-items:center}
+.contact h3{color:#fff;font-size:15pt}
+.contact span{display:block;font-size:8.4pt;color:#BCC8E6}
+.contact b{font-size:10.4pt;font-weight:600}
+@media screen{.page{margin:8mm auto;box-shadow:0 2mm 10mm rgba(0,0,0,.3)}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5a5 5 0 0 1 4.5 5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3M14 9l2 2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  </defs>
+</svg>
+
+<!-- ===================== שער ===================== -->
+<section class="page cover">
+  <svg class="art" viewBox="0 0 210 297" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+      <radialGradient id="g1" cx="12%" cy="78%" r="85%"><stop offset="0" stop-color="#1C4FB8" stop-opacity=".85"/><stop offset=".55" stop-color="#0B2559" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="210" height="297" fill="url(#g1)"/>
+    <g fill="none" stroke="#fff" stroke-linecap="round">
+      <circle cx="-8" cy="262" r="46" stroke-opacity=".34" stroke-width=".7"/>
+      <circle cx="-8" cy="262" r="68" stroke-opacity=".26" stroke-width=".6"/>
+      <circle cx="-8" cy="262" r="92" stroke-opacity=".2" stroke-width=".5"/>
+      <circle cx="-8" cy="262" r="118" stroke-opacity=".15" stroke-width=".45"/>
+      <circle cx="-8" cy="262" r="146" stroke-opacity=".11" stroke-width=".4"/>
+      <circle cx="-8" cy="262" r="176" stroke-opacity=".08" stroke-width=".35"/>
+      <circle cx="-8" cy="262" r="208" stroke-opacity=".06" stroke-width=".3"/>
+    </g>
+    <circle cx="-8" cy="262" r="30" fill="none" stroke="#D4A72C" stroke-width="1.4"/>
+    <g fill="#D4A72C"><circle cx="34.5" cy="244" r="1.5"/><circle cx="52" cy="218" r="1.1"/><circle cx="86" cy="236" r="1.3"/></g>
+  </svg>
+  <div class="in">
+    <img class="logo" src="../assets/logo-me.png" alt="הפקולטה להנדסת מכונות, הטכניון">
+    <div class="kicker">פרויקטי גמר · שנת תשפ״ז</div>
+    <h1>מדריך למנחה</h1>
+    <p class="sub">איך מציעים פרויקט, מה רואים הסטודנטים, ואיך משבצים צוות. הכול בשני אתרים ובארבעה צעדים.</p>
+    <div class="chips"><span>הצעת פרויקט</span><span>אישור ופרסום</span><span>מועמדויות</span><span>שיבוץ סטודנטים</span></div>
+    <div class="foot">
+      <div><b>הפקולטה להנדסת מכונות</b>הטכניון, מכון טכנולוגי לישראל</div>
+      <div style="text-align:left;color:#fff">גרסה 1<br>דצמבר 2026</div>
+    </div>
+  </div>
+  <div class="bar"></div>
+</section>
+
+<!-- ===================== מבט כללי ===================== -->
+<section class="page">
+  <div class="run"><span><b>מדריך למנחה</b> · פרויקטי גמר</span><span>במבט אחד</span></div>
+  <span class="eyebrow">במבט אחד</span>
+  <h2 class="title">שני אתרים, תהליך אחד</h2>
+  <p class="lead">הפרויקט שלכם עובר מסלול קצר: אתם מציעים, האחראי האקדמי מאשר, הסטודנטים פונים אליכם, ואתם משבצים. המדריך עובר על כל שלב לפי הסדר.</p>
+
+  <div class="sites">
+    <div class="site a">
+      <span class="who">בשבילכם</span>
+      <h3>אתר המנחים</h3>
+      <p>כאן מציעים פרויקט, עורכים אותו, ומשבצים את הסטודנטים שנבחרו.</p>
+      <bdi class="url">oramtech.github.io/Project_website-/manage/</bdi>
+      <svg><use href="#i-pen"/></svg>
+    </div>
+    <div class="site b">
+      <span class="who">בשביל הסטודנטים</span>
+      <h3>אתר הפרויקטים</h3>
+      <p>כאן הסטודנטים מחפשים פרויקט, קוראים עליו, ומגישים מועמדות ישירות אליכם.</p>
+      <bdi class="url">oramtech.github.io/Project_website-/</bdi>
+      <svg><use href="#i-globe"/></svg>
+    </div>
+  </div>
+
+  <h3 style="margin-top:11mm">המסלול של פרויקט</h3>
+  <div class="flow">
+    <div class="f you"><div class="dot"><svg><use href="#i-pen"/></svg></div><b>מציעים פרויקט</b><span>ממלאים טופס באתר המנחים</span><i class="tag">אתם</i></div>
+    <div class="f auto"><div class="dot"><svg><use href="#i-check"/></svg></div><b>אישור</b><span>האחראי האקדמי עובר על ההצעה</span><i class="tag">האחראי האקדמי</i></div>
+    <div class="f auto"><div class="dot"><svg><use href="#i-globe"/></svg></div><b>פרסום</b><span>הפרויקט מופיע באתר הפרויקטים</span><i class="tag">אוטומטי</i></div>
+    <div class="f stu"><div class="dot"><svg><use href="#i-mail"/></svg></div><b>מועמדויות</b><span>סטודנטים כותבים אליכם בדוא״ל</span><i class="tag">הסטודנטים</i></div>
+    <div class="f you"><div class="dot"><svg><use href="#i-users"/></svg></div><b>שיבוץ</b><span>מזינים את הצוות, והפרויקט נסגר</span><i class="tag">אתם</i></div>
+  </div>
+
+  <h3 style="margin-top:11mm">מה צריך כדי להתחיל</h3>
+  <div class="need">
+    <div><svg><use href="#i-key"/></svg><b>קוד כניסה לסגל</b><span>קוד אחד לכל המנחים, שמתקבל מהאחראי האקדמי. הדפדפן זוכר אותו אחרי הפעם הראשונה.</span></div>
+    <div><svg><use href="#i-mail"/></svg><b>כתובת דוא״ל</b><span>לכתובת שתזינו יגיעו מספר הפרויקט, הקוד שלו, והמועמדויות של הסטודנטים.</span></div>
+    <div><svg><use href="#i-clock"/></svg><b>כעשר דקות</b><span>כותרת, תקציר של משפט אחד ותיאור של כמה פסקאות. את השאר בוחרים מרשימות.</span></div>
+  </div>
+
+  <div class="note blue" style="margin-top:8mm"><svg><use href="#i-info"/></svg><div><b>שני קודים, שני תפקידים.</b> <b>קוד הכניסה לסגל</b> משותף לכל המנחים ופותח את טופס ההצעה. <b>קוד הפרויקט</b> הוא אישי: הוא נוצר כשמזינים הצעה, ורק מי שמחזיק בו יכול לשבץ סטודנטים לפרויקט או לערוך אותו.</div></div>
+  <div class="folio"><span>הפקולטה להנדסת מכונות, הטכניון</span><span class="n">2</span></div>
+</section>
+
+<!-- ===================== שלב 1 ===================== -->
+<section class="page">
+  <div class="run"><span><b>מדריך למנחה</b> · פרויקטי גמר</span><span>שלב 1 · הצעת פרויקט</span></div>
+  <div class="step-head"><div class="step-num">1</div><div><span class="eyebrow">אתר המנחים · הזנת פרויקט חדש</span><h2 class="title">מציעים פרויקט</h2></div></div>
+  <p class="lead">נכנסים לאתר המנחים, והלשונית הראשונה היא טופס ההצעה. שדות החובה נמצאים למעלה, והפרטים הנוספים בסוף.</p>
+
+  <div class="split s45">
+    <div class="shot">
+      <div class="chrome"><i></i><i></i><i></i><em>…/manage/#/new</em></div>
+      <div class="view"><img src="img/new.png" alt="טופס הזנת פרויקט חדש"></div>
+    </div>
+    <div class="stack">
+      <div>
+        <h3>שדות החובה</h3>
+        <table class="fields">
+          <tr><td>קוד כניסה לסגל</td><td>הקוד שקיבלתם מהאחראי האקדמי.</td></tr>
+          <tr><td>מנחה ודוא״ל</td><td>בוחרים את שמכם מהרשימה, והדוא״ל מתמלא לבד. לא ברשימה? בוחרים "אחר" ומקלידים.</td></tr>
+          <tr><td>כותרת</td><td>שם הפרויקט, כפי שיופיע ברשימה.</td></tr>
+          <tr><td>תקציר</td><td>משפט אחד. זה מה שהסטודנט רואה לפני שהוא לוחץ.</td></tr>
+          <tr><td>תיאור</td><td>כמה פסקאות: הרקע, מה עושים, ובאיזה ציוד.</td></tr>
+          <tr><td>נושא וסוג</td><td>תחום כללי, וסוג: הנדסי, מחקרי או תכן מוצר חדש.</td></tr>
+          <tr><td>אופי העבודה</td><td>ניסויי, חישובי, תכן ובנייה. אפשר יותר מאחד.</td></tr>
+          <tr><td>גודל הצוות</td><td>סטודנט יחיד או זוג.</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>כדאי להוסיף</h3>
+        <ul class="ticks">
+          <li><b>תמונה.</b> צילום של המערכת, תרשים או הדמיה. מעלים קובץ מהמחשב או מדביקים קישור.</li>
+          <li><b>מה עושים בפועל</b> ו<b>מה צריך לדעת מראש</b>, שורה לכל פריט.</li>
+          <li><b>מילות מפתח</b>, כדי שהפרויקט יעלה בחיפוש.</li>
+          <li><b>מנחה שותף</b>, מנחים מהתעשייה, וסימון "בשיתוף התעשייה".</li>
+        </ul>
+      </div>
+      <div class="note"><svg><use href="#i-users"/></svg><div><b>כבר בחרתם סטודנטים?</b> מסמנים "הפרויקט כבר תפוס" וממלאים את פרטיהם באותו טופס. הפרויקט יופיע באתר כתפוס, עם שמותיהם.</div></div>
+    </div>
+  </div>
+  <div class="folio"><span>הפקולטה להנדסת מכונות, הטכניון</span><span class="n">3</span></div>
+</section>
+
+<!-- ===================== אחרי השליחה ===================== -->
+<section class="page">
+  <div class="run"><span><b>מדריך למנחה</b> · פרויקטי גמר</span><span>שלב 1 · אחרי השליחה</span></div>
+  <span class="eyebrow">מיד אחרי השליחה</span>
+  <h2 class="title">מספר פרויקט וקוד אישי</h2>
+  <p class="lead">כשההצעה נקלטת, מוצגים על המסך שני פרטים שילוו את הפרויקט עד סוף השנה. הם נשלחים אליכם גם בדוא״ל.</p>
+
+  <div class="split s55">
+    <div>
+      <div class="shot">
+        <div class="chrome"><i></i><i></i><i></i><em>…/manage/#/new</em></div>
+        <div class="view"><img src="img/done.png" alt="מסך ההצעה התקבלה"></div>
+      </div>
+      <p class="caption">המסך שמופיע אחרי שליחת ההצעה. המספר והקוד בצילום הם דוגמה.</p>
+    </div>
+    <div class="stack">
+      <div class="card soft">
+        <h3>מה קיבלתם</h3>
+        <div class="keys"><div><span>מספר הפרויקט</span><b>ME-27-104</b></div><div><span>קוד הפרויקט</span><b>K7QX-3MRP</b></div></div>
+        <p style="font-size:9.6pt;margin-top:3mm"><b>המספר</b> גלוי לכולם ומזהה את הפרויקט באתר. <b>הקוד</b> הוא שלכם בלבד, ומשמש כסיסמה של הפרויקט.</p>
+      </div>
+      <div>
+        <h3>בשביל מה צריך את הקוד</h3>
+        <ul class="ticks">
+          <li>לשבץ סטודנטים לפרויקט.</li>
+          <li>לערוך את ההצעה אחרי ששלחתם אותה.</li>
+          <li>לבטל שיבוץ, אם הצוות השתנה.</li>
+        </ul>
+      </div>
+      <div class="note"><svg><use href="#i-mail"/></svg><div><b>חפשו את המייל.</b> הוא נשלח מהכתובת <bdi>meche.projects.tech@gmail.com</bdi> ועלול להגיע לתיקיית הספאם. כדאי לשמור אותו.</div></div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:9mm">
+    <div class="card">
+      <div style="display:flex;gap:3mm;align-items:center;margin-bottom:2mm"><div class="step-num" style="width:11mm;height:11mm;border-radius:3mm;font-size:16pt;box-shadow:1mm 1mm 0 var(--gold)">2</div><h3 style="margin:0">ממתינים לאישור</h3></div>
+      <p style="font-size:9.8pt">הצעה חדשה לא מופיעה מיד באתר הפרויקטים. האחראי האקדמי עובר עליה ומאשר אותה, ואז היא מתפרסמת.</p>
+      <p style="font-size:9.8pt;margin-top:2mm">כשההצעה מאושרת תקבלו מייל עם קישור לעמוד הפרויקט. את המצב רואים גם ב<span class="kbd">הפרויקטים שלי</span>.</p>
+    </div>
+    <div class="card">
+      <h3>רוצים לתקן משהו?</h3>
+      <p style="font-size:9.8pt">נכנסים ל<span class="kbd">הפרויקטים שלי</span>, לוחצים <span class="kbd">עריכה</span> ומזינים את קוד הפרויקט. הטופס נפתח עם כל הפרטים שמילאתם.</p>
+      <p style="font-size:9.8pt;margin-top:2mm"><b>שימו לב:</b> הצעה שנערכה חוזרת להמתין לאישור, ויורדת מהאתר עד שתאושר שוב.</p>
+    </div>
+  </div>
+  <div class="folio"><span>הפקולטה להנדסת מכונות, הטכניון</span><span class="n">4</span></div>
+</section>
+
+<!-- ===================== שלב 3 ===================== -->
+<section class="page">
+  <div class="run"><span><b>מדריך למנחה</b> · פרויקטי גמר</span><span>שלב 3 · מה רואים הסטודנטים</span></div>
+  <div class="step-head"><div class="step-num">3</div><div><span class="eyebrow">אתר הפרויקטים</span><h2 class="title">הסטודנטים מוצאים אתכם</h2></div></div>
+  <p class="lead">אחרי האישור הפרויקט מופיע ברשימה הציבורית. הסטודנטים מחפשים ומסננים, נכנסים לעמוד הפרויקט, ומגישים מועמדות.</p>
+
+  <div class="split s50">
+    <div>
+      <div class="shot">
+        <div class="chrome"><i></i><i></i><i></i><em>…/#/projects</em></div>
+        <div class="view" style="height:60mm"><img src="img/list.png" alt="רשימת הפרויקטים המוצעים"></div>
+      </div>
+      <p class="caption">רשימת הפרויקטים: חיפוש חופשי, וסינון לפי נושא, מנחה, סוג ואופי העבודה.</p>
+    </div>
+    <div>
+      <div class="shot">
+        <div class="chrome"><i></i><i></i><i></i><em>…/#/projects/ME-27-003</em></div>
+        <div class="view" style="height:60mm"><img src="img/project.png" alt="עמוד פרויקט"></div>
+      </div>
+      <p class="caption">עמוד הפרויקט: התיאור המלא, פרטי המנחה, וכפתור "הגשת מועמדות".</p>
+    </div>
+  </div>
+
+  <div class="split s50" style="margin-top:8mm">
+    <div class="stack">
+      <div>
+        <h3>איך מגיעה מועמדות</h3>
+        <ol class="nums">
+          <li>הסטודנט ממלא טופס קצר בעמוד הפרויקט.</li>
+          <li>הטופס פותח מייל מוכן בתיבת הדואר שלו, והוא שולח אותו.</li>
+          <li>המייל מגיע <b>ישירות אליכם</b>, לכתובת שהזנתם בהצעה, עם העתק למזכירות לימודי הסמכה.</li>
+        </ol>
+      </div>
+      <div>
+        <h3>מה כתוב במועמדות</h3>
+        <ul class="ticks">
+          <li>שם, דוא״ל ו<b>ממוצע מצטבר</b> של כל סטודנט בנפרד.</li>
+          <li>קישור ללינקדאין או לקורות חיים, אם צורף.</li>
+          <li>סמסטר, למה הפרויקט הזה, ורקע רלוונטי.</li>
+        </ul>
+      </div>
+      <div class="note blue"><svg><use href="#i-users"/></svg><div><b>פרויקט לזוג מקבל רק זוגות.</b> הטופס לא מאפשר להגיש מועמדות לפרויקט זוגי בלי פרטי שני הסטודנטים.</div></div>
+    </div>
+    <div>
+      <div class="mail">
+        <div class="h"><b>נושא:</b> מועמדות לפרויקט גמר <bdi>ME-27-104</bdi>: התפשטות גל הלם דרך שתי היצרויות עוקבות בתעלה</div>
+        <div class="b">שלום ד״ר עומרי רם,
+
+<b>סטודנט/ית 1</b>
+שם: נועה לוי
+ממוצע מצטבר: 91.2
+לינקדאין / קורות חיים: <bdi>linkedin.com/in/…</bdi>
+
+<b>סטודנט/ית 2</b>
+שם: יואב כהן
+ממוצע מצטבר: 88.5
+
+סמסטר: 7
+
+למה הפרויקט הזה: למדנו זרימה דחיסה ו…</div>
+      </div>
+      <p class="caption">דוגמה למייל מועמדות. השמות והנתונים בדויים.</p>
+      <div class="note green" style="margin-top:4mm"><svg><use href="#i-info"/></svg><div><b>הבחירה שלכם.</b> האתר לא מנהל את המועמדויות ולא משבץ לבד. אתם עונים לסטודנטים, נפגשים ומחליטים.</div></div>
+    </div>
+  </div>
+  <div class="folio"><span>הפקולטה להנדסת מכונות, הטכניון</span><span class="n">5</span></div>
+</section>
+
+<!-- ===================== שלב 4 ===================== -->
+<section class="page">
+  <div class="run"><span><b>מדריך למנחה</b> · פרויקטי גמר</span><span>שלב 4 · שיבוץ סטודנטים</span></div>
+  <div class="step-head"><div class="step-num">4</div><div><span class="eyebrow">אתר המנחים · שיבוץ סטודנטים</span><h2 class="title">משבצים את הצוות</h2></div></div>
+  <p class="lead">בחרתם סטודנטים? מזינים אותם בלשונית השנייה. מרגע זה הפרויקט מסומן כתפוס, ושמות הסטודנטים מופיעים באתר הפרויקטים.</p>
+
+  <div class="split s45">
+    <div>
+      <div class="shot">
+        <div class="chrome"><i></i><i></i><i></i><em>…/manage/#/assign</em></div>
+        <div class="view"><img src="img/assign.png" alt="טופס שיבוץ סטודנטים"></div>
+      </div>
+      <p class="caption">טופס השיבוץ. הפרטים בצילום הם דוגמה.</p>
+    </div>
+    <div class="stack">
+      <div>
+        <h3>מה ממלאים</h3>
+        <ol class="nums">
+          <li><b>מספר הפרויקט</b> ו<b>קוד הפרויקט</b>, שקיבלתם כשהזנתם את ההצעה.</li>
+          <li><b>פרטי כל סטודנט:</b> שם מלא, תעודת זהות ודוא״ל. טלפון הוא רשות.</li>
+          <li>לוחצים <span class="kbd">אישור השיבוץ</span>.</li>
+        </ol>
+      </div>
+      <div class="card soft">
+        <h3>מה קורה אחרי האישור</h3>
+        <ul class="ticks">
+          <li>הפרויקט מוצג באתר כ<span class="pill full">הפרויקט מלא</span>, וכפתור המועמדות נעלם.</li>
+          <li>שמות הסטודנטים מופיעים בעמוד הפרויקט.</li>
+          <li>תעודות הזהות, הדוא״ל והטלפון נשמרים אצל האחראי האקדמי בלבד, ולא מוצגים באתר.</li>
+        </ul>
+      </div>
+      <div class="note"><svg><use href="#i-info"/></svg><div><b>מספר הסטודנטים חייב להתאים לפרויקט.</b> לפרויקט שהוגדר לזוג מזינים שני סטודנטים, ולפרויקט ליחיד אחד. אחרת השיבוץ נדחה.</div></div>
+      <div class="note blue"><svg><use href="#i-key"/></svg><div><b>שכחתם את הקוד?</b> לוחצים <span class="kbd">שכחתי את הקוד</span> מתחת לשדה, והקוד נשלח לדוא״ל שרשום על הפרויקט.</div></div>
+      <div>
+        <h3>טעיתם, או שהצוות השתנה?</h3>
+        <p style="font-size:9.8pt">ב<span class="kbd">הפרויקטים שלי</span> לוחצים <span class="kbd">ביטול השיבוץ</span>. הפרויקט חוזר להיות פנוי, ואפשר לשבץ מחדש.</p>
+      </div>
+    </div>
+  </div>
+  <div class="folio"><span>הפקולטה להנדסת מכונות, הטכניון</span><span class="n">6</span></div>
+</section>
+
+<!-- ===================== הפרויקטים שלי ===================== -->
+<section class="page">
+  <div class="run"><span><b>מדריך למנחה</b> · פרויקטי גמר</span><span>מעקב ועריכה</span></div>
+  <span class="eyebrow">אתר המנחים · הפרויקטים שלי</span>
+  <h2 class="title">כל הפרויקטים שלכם במקום אחד</h2>
+  <p class="lead">הלשונית השלישית מציגה את כל ההצעות שהזנתם ואת המצב של כל אחת. מזינים את קוד הכניסה לסגל ואת הדוא״ל שלכם, והרשימה מופיעה.</p>
+
+  <div class="split s50">
+    <div>
+      <div class="shot">
+        <div class="chrome"><i></i><i></i><i></i><em>…/manage/#/mine</em></div>
+        <div class="view"><img src="img/mine.png" alt="לשונית הפרויקטים שלי"></div>
+      </div>
+      <p class="caption">הפרויקטים בצילום הם דוגמה.</p>
+    </div>
+    <div class="stack">
+      <div>
+        <h3>שלושה מצבים</h3>
+        <table class="fields">
+          <tr><td><span class="pill wait">ממתין לאישור</span></td><td>ההצעה נקלטה ועוד לא אושרה. היא לא מופיעה באתר הפרויקטים.</td></tr>
+          <tr><td><span class="pill open">מאושר ופנוי</span></td><td>הפרויקט באתר, וסטודנטים יכולים להגיש מועמדות.</td></tr>
+          <tr><td><span class="pill full">תפוס</span></td><td>שיבצתם צוות. שמות הסטודנטים מופיעים בכרטיס.</td></tr>
+        </table>
+      </div>
+      <div>
+        <h3>שלוש פעולות</h3>
+        <table class="fields">
+          <tr><td><span class="kbd">עריכה</span></td><td>פותחת את טופס ההצעה עם הפרטים הקיימים. דורשת את קוד הפרויקט, ומחזירה את ההצעה לאישור.</td></tr>
+          <tr><td><span class="kbd">ביטול השיבוץ</span></td><td>מוחקת את שמות הסטודנטים ומחזירה את הפרויקט למצב פנוי. דורשת את קוד הפרויקט.</td></tr>
+          <tr><td><span class="kbd">צפייה באתר</span></td><td>פותחת את עמוד הפרויקט כפי שהסטודנטים רואים אותו.</td></tr>
+        </table>
+      </div>
+      <div class="note blue"><svg><use href="#i-mail"/></svg><div><b>הרשימה לפי דוא״ל.</b> מוצגים הפרויקטים שהוזנו עם הכתובת שהקלדתם. אם פרויקט חסר, ייתכן שהזנתם אותו עם כתובת אחרת.</div></div>
+      <div class="note"><svg><use href="#i-key"/></svg><div><b>קוד שאבד.</b> בכל כרטיס, אחרי לחיצה על <span class="kbd">עריכה</span>, יש קישור <span class="kbd">שכחתי את הקוד</span>. הקוד נשלח לדוא״ל שרשום על הפרויקט, עד שלוש פעמים בשעה.</div></div>
+    </div>
+  </div>
+  <div class="folio"><span>הפקולטה להנדסת מכונות, הטכניון</span><span class="n">7</span></div>
+</section>
+
+<!-- ===================== שאלות ===================== -->
+<section class="page">
+  <div class="run"><span><b>מדריך למנחה</b> · פרויקטי גמר</span><span>שאלות נפוצות</span></div>
+  <span class="eyebrow">שאלות נפוצות</span>
+  <h2 class="title">ואם משהו לא עובד?</h2>
+
+  <div class="faq">
+    <div><b>הזנתי הצעה ואני לא רואה אותה באתר.</b><p>זה תקין. הצעה מופיעה באתר הפרויקטים רק אחרי שהאחראי האקדמי אישר אותה. את המצב רואים ב"הפרויקטים שלי".</p></div>
+    <div><b>לא קיבלתי את המייל עם המספר והקוד.</b><p>בדקו בתיקיית הספאם: המייל מגיע מ־<bdi>meche.projects.tech@gmail.com</bdi>. אם איננו, השתמשו ב"שכחתי את הקוד", או פנו לאחראי האקדמי.</p></div>
+    <div><b>"קוד הכניסה לסגל שגוי".</b><p>הקוד מתחלף מדי פעם. בקשו את הקוד העדכני מהאחראי האקדמי. שימו לב שזה לא קוד הפרויקט.</p></div>
+    <div><b>"מספר הפרויקט או הקוד שגויים".</b><p>בדקו שהמספר בתבנית <bdi>ME-27-000</bdi> ושהקוד הוא של הפרויקט הזה. אחרי כמה ניסיונות שגויים הפרויקט ננעל לשעה.</p></div>
+    <div><b>אני לא מופיע ברשימת המנחים.</b><p>בוחרים "אחר" ומקלידים שם מלא ודוא״ל. כדי להיכנס לרשימה באופן קבוע, פנו לאחראי האקדמי.</p></div>
+    <div><b>אפשר להציע כמה פרויקטים?</b><p>כן. כל הצעה מוזנת בנפרד ומקבלת מספר וקוד משלה. כולן יופיעו ב"הפרויקטים שלי" תחת אותו דוא״ל.</p></div>
+    <div><b>כמה סטודנטים יכולים להיות בצוות?</b><p>סטודנט יחיד או זוג. גודל הצוות נקבע בהצעה, ואפשר לשנות אותו בעריכה.</p></div>
+    <div><b>רוצה להוריד פרויקט מהאתר.</b><p>אין כפתור מחיקה. כתבו לאחראי האקדמי עם מספר הפרויקט, והוא יסיר אותו מהרשימה.</p></div>
+    <div><b>התמונה שהעליתי לא מופיעה.</b><p>תמונה מוצגת בעמוד הפרויקט רק אחרי האישור. מתקבלים קובצי JPEG, PNG ו־WebP, והם מוקטנים אוטומטית.</p></div>
+    <div><b>מי רואה את פרטי הסטודנטים?</b><p>באתר מוצגים רק השמות. תעודות זהות, דוא״ל וטלפון נשמרים בגיליון פנימי של האחראי האקדמי.</p></div>
+  </div>
+
+  <div class="contact">
+    <div><h3>צריכים עזרה?</h3><span style="font-size:9.4pt;margin-top:1mm">לקוד הכניסה לסגל, לשחזור קוד פרויקט ולכל שאלה על הצעה.</span></div>
+    <div><span>האחראי האקדמי על פרויקטי הגמר</span><b><bdi>meche.projects.tech@gmail.com</bdi></b></div>
+    <div><span>מזכירות לימודי הסמכה</span><b><bdi>me.ug.ad@technion.ac.il</bdi></b><b style="display:block"><bdi>073-378-2064</bdi></b></div>
+  </div>
+
+  <div class="sites" style="margin-top:7mm">
+    <div class="site b" style="padding:4.5mm 6mm"><span class="who">אתר המנחים</span><bdi class="url" style="margin-top:1.5mm">oramtech.github.io/Project_website-/manage/</bdi></div>
+    <div class="site b" style="padding:4.5mm 6mm"><span class="who">אתר הפרויקטים</span><bdi class="url" style="margin-top:1.5mm">oramtech.github.io/Project_website-/</bdi></div>
+  </div>
+  <div class="folio"><span>הפקולטה להנדסת מכונות, הטכניון</span><span class="n">8</span></div>
+</section>
+
+<script>(function(){var p=new URLSearchParams(location.search).get("p");if(!p)return;var s=document.querySelectorAll(".page");for(var i=0;i<s.length;i++){if(i+1!=p)s[i].style.display="none";else{s[i].style.margin="0";s[i].style.boxShadow="none";}}})();</script>
+</body>
+</html>
