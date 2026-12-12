@@ -101,6 +101,12 @@ function newProject_(d) {
   if (!nature.length) throw new Error('בחרו את אופי העבודה.');
   var min = int_(d.team_min, 1, 1, MAX_TEAM_NEW), max = int_(d.team_max, min, min, MAX_TEAM_NEW);
   var slots = 1;                                             // פרויקט חדש מיועד לצוות אחד
+  /* פרויקט שכבר תפוס: המנחה מזין את הסטודנטים יחד עם ההצעה */
+  var students = d.students instanceof Array && d.students.length ? parseStudents_(d.students) : null;
+  if (students && (students.length < min || students.length > max)) {
+    throw new Error('הפרויקט מיועד ל' + (min === max ? min : min + '–' + max) + ' סטודנטים, והוזנו ' + students.length + '.');
+  }
+  var st = students ? studentsText_(students) : { names: '', details: '' };
 
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -123,12 +129,12 @@ function newProject_(d) {
       approved: false, id: id, title: title, summary: summary, description: description,
       topic: topic, type: type, nature: nature.join(', '), supervisor: supervisor,
       cosupervisor: text_(d.coSupervisor, 120), mentors: text_(d.mentors, 300),
-      team_min: min, team_max: max, slots: slots, taken: 0,
+      team_min: min, team_max: max, slots: slots, taken: students ? 1 : 0,
       tasks: text_(d.tasks, 3000), prereq: text_(d.prereq, 3000),
       keywords: list_(d.keywords).slice(0, 12).join(', '), industry: d.industry === true,
       posted: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
-      source: 'טופס המנחים', students: '', code: code, contact_email: email,
-      students_details: '', submitted_at: stamp_(), assigned_at: '', notes: ''
+      source: 'טופס המנחים', students: st.names, code: code, contact_email: email,
+      students_details: st.details, submitted_at: stamp_(), assigned_at: students ? stamp_() : '', notes: ''
     };
     var row = head.map(function (h) {
       var k = String(h).trim().toLowerCase();
@@ -140,7 +146,7 @@ function newProject_(d) {
     ['approved', 'industry'].forEach(function (k) {
       if (col[k] != null) sh.getRange(rowIndex, col[k] + 1).setDataValidation(checkbox);
     });
-    return { ok: true, id: id, code: code };
+    return { ok: true, id: id, code: code, taken: !!students, students: st.names };
   } finally {
     lock.releaseLock();
   }
@@ -148,10 +154,9 @@ function newProject_(d) {
 
 /* ---------------- שיבוץ סטודנטים ---------------- */
 
-function assignStudents_(d) {
-  var id = text_(d.id, 40).toUpperCase(), code = normCode_(d.code);
-  if (!id || !code) throw new Error('חסרים מספר הפרויקט או הקוד.');
-  var students = (d.students instanceof Array ? d.students : []).map(function (s) {
+/* בדיקת פרטי הסטודנטים שהגיעו מהטופס. זורק שגיאה עם הסבר כשמשהו חסר או לא תקין */
+function parseStudents_(list) {
+  var students = (list instanceof Array ? list : []).map(function (s) {
     return { name: text_(s && s.name, 120), idnum: text_(s && s.idnum, 20), email: text_(s && s.email, 200), phone: text_(s && s.phone, 30) };
   }).filter(function (s) { return s.name || s.idnum || s.email; });
   if (!students.length) throw new Error('הזינו לפחות סטודנט אחד.');
@@ -162,6 +167,22 @@ function assignStudents_(d) {
     if (!/^\d{5,9}$/.test(s.idnum)) throw new Error(n + 'מספר תעודת הזהות לא תקין.');
     if (!isEmail_(s.email)) throw new Error(n + 'כתובת הדוא״ל לא תקינה.');
   });
+  return students;
+}
+/* names מוצג באתר; details נשמר בגיליון בלבד */
+function studentsText_(students) {
+  return {
+    names: students.map(function (s) { return s.name; }).join(', '),
+    details: students.map(function (s) {
+      return s.name + ' | ת״ז ' + s.idnum + ' | ' + s.email + (s.phone ? ' | ' + s.phone : '');
+    }).join('\n')
+  };
+}
+
+function assignStudents_(d) {
+  var id = text_(d.id, 40).toUpperCase(), code = normCode_(d.code);
+  if (!id || !code) throw new Error('חסרים מספר הפרויקט או הקוד.');
+  var students = parseStudents_(d.students);
 
   /* חסימה אחרי ניסיונות כושלים רבים, כדי שאי אפשר יהיה לנחש קוד */
   var cache = CacheService.getScriptCache(), failKey = 'fail:' + id;
@@ -188,10 +209,7 @@ function assignStudents_(d) {
       throw new Error('הפרויקט מיועד ל' + (min === max ? min : min + '–' + max) + ' סטודנטים, והוזנו ' + students.length + '.');
     }
 
-    var names = students.map(function (s) { return s.name; }).join(', ');
-    var details = students.map(function (s) {
-      return s.name + ' | ת״ז ' + s.idnum + ' | ' + s.email + (s.phone ? ' | ' + s.phone : '');
-    }).join('\n');
+    var st = studentsText_(students), names = st.names, details = st.details;
     var prevNames = String(row[col.students] || '').trim(), prevDetails = String(row[col.students_details] || '').trim();
     function put(key, value) { sh.getRange(r + 1, col[key] + 1).setValue(safe_(value)); }
     put('students', prevNames ? prevNames + '; ' + names : names);

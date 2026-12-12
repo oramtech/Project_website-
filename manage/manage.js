@@ -155,6 +155,12 @@
           f('team_min', 'מינימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
           f('team_max', 'מקסימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
         '</div>' +
+        '<label class="opt"><input type="checkbox" name="taken_now" id="takenNow"><span>הפרויקט כבר תפוס: הסטודנטים שיבצעו אותו כבר נבחרו</span></label>' +
+        '<div class="stack" id="takenBox" hidden>' +
+          '<p class="small muted">הפרויקט יופיע באתר כתפוס, עם שמות הסטודנטים. תעודת הזהות, הדוא״ל והטלפון נשמרים בגיליון בלבד.</p>' +
+          '<div class="stack" id="newStudents"></div>' +
+          '<div><button type="button" class="btn ghost" id="newAddStudent">הוספת סטודנט</button></div>' +
+        '</div>' +
 
         '<h2>פרטים נוספים (לא חובה)</h2>' +
         f('tasks', 'מה עושים בפועל', { type: 'textarea', noOptional: true, max: 3000, rows: 3, hint: 'משימה בכל שורה.' }) +
@@ -176,6 +182,31 @@
       /* מנחה מהרשימה שכתובתו ידועה: הכתובת מוצעת, ואפשר לתקן אותה */
       var known = SUP[form.supervisor.value], mail = form.elements.contact_email;
       if (known && known.email && !mail.value.trim()) mail.value = known.email;
+    });
+
+    /* פרויקט שכבר תפוס: שדות הסטודנטים מוצגים רק כשהתיבה מסומנת, ומספרם לפי גודל הצוות */
+    var takenBox = $('#takenBox'), stList = $('#newStudents'), stAdd = $('#newAddStudent'), stCounter = 0;
+    function stRows() { return $$('[data-student]', stList); }
+    function stSync() {
+      var min = +form.team_min.value, max = Math.max(min, +form.team_max.value);
+      while (stRows().length < min) stList.insertAdjacentHTML('beforeend', studentHTML('n' + (++stCounter)));
+      while (stRows().length > max) stRows().pop().remove();
+      stRows().forEach(function (r, i) {
+        $('[data-num]', r).textContent = 'סטודנט ' + (i + 1);
+        $('[data-remove]', r).hidden = stRows().length <= min;
+      });
+      stAdd.hidden = stRows().length >= max;
+    }
+    function stToggle() { takenBox.hidden = !form.taken_now.checked; if (form.taken_now.checked) stSync(); }
+    form.taken_now.addEventListener('change', stToggle);
+    form.team_min.addEventListener('change', stSync);
+    form.team_max.addEventListener('change', stSync);
+    stAdd.addEventListener('click', function () {
+      stList.insertAdjacentHTML('beforeend', studentHTML('n' + (++stCounter))); stSync();
+      stRows().pop().querySelector('input').focus();
+    });
+    stList.addEventListener('click', function (e) {
+      if (e.target.hasAttribute && e.target.hasAttribute('data-remove')) { e.target.closest('[data-student]').remove(); stSync(); }
     });
 
     /* זמני: מילוי דוגמה */
@@ -200,6 +231,7 @@
       $$('input[name=nature]', form).forEach(function (el) { el.checked = el.value === 'experimental' || el.value === 'computational'; });
       E.industry.checked = false;
       E.team_min.value = '2'; E.team_max.value = '2';
+      E.taken_now.checked = false; stToggle();
       clearErrors(form); toast('הטופס מולא בנתוני דוגמה');
       $('button[type=submit]', form).scrollIntoView({ block: 'center' });
     });
@@ -215,8 +247,12 @@
       var min = +form.team_min.value, max = +form.team_max.value;
       if (max < min) { markBad(form.team_max, 'המקסימום קטן מהמינימום'); form.team_max.focus(); return null; }
       function v(n) { return form.elements[n].value.trim(); }
+      var students = !form.taken_now.checked ? [] : stRows().map(function (r) {
+        function sv(n) { return $('[name=' + n + ']', r).value.trim(); }
+        return { name: sv('name'), idnum: sv('idnum'), email: sv('email'), phone: sv('phone') };
+      });
       return {
-        action: 'new', website: form.website.value,
+        action: 'new', website: form.website.value, students: students,
         supervisor: form.supervisor.value === '__other' ? v('supervisor_name') : form.supervisor.value,
         contact_email: v('contact_email'), coSupervisor: form.coSupervisor.value, mentors: v('mentors'),
         title: v('title'), summary: v('summary'), description: v('description'), tasks: v('tasks'), prereq: v('prereq'),
@@ -233,8 +269,12 @@
           '<h2>' + esc(title) + '</h2>' +
           '<div class="keys"><div class="key"><span>מספר הפרויקט</span><b>' + esc(res.id) + '</b></div>' +
             '<div class="key"><span>הקוד האישי של הפרויקט</span><b>' + esc(res.code) + '</b></div></div>' +
-          '<p><strong>שמרו את המספר ואת הקוד.</strong> תצטרכו אותם כדי לשבץ סטודנטים לפרויקט. אם הקוד אבד, האחראי האקדמי יכול לשחזר אותו.</p>' +
-          '<p class="muted">ההצעה ממתינה לאישור האחראי האקדמי, ותופיע באתר הפרויקטים אחרי האישור.</p>' +
+          (res.taken
+            ? '<p>הפרויקט נרשם כתפוס. הסטודנטים: <strong>' + esc(res.students) + '</strong></p>' +
+              '<p><strong>שמרו את המספר ואת הקוד</strong> לזיהוי הפרויקט מול האחראי האקדמי.</p>' +
+              '<p class="muted">ההצעה ממתינה לאישור האחראי האקדמי. אחרי האישור היא תופיע באתר הפרויקטים כתפוסה, עם שמות הסטודנטים.</p>'
+            : '<p><strong>שמרו את המספר ואת הקוד.</strong> תצטרכו אותם כדי לשבץ סטודנטים לפרויקט. אם הקוד אבד, האחראי האקדמי יכול לשחזר אותו.</p>' +
+              '<p class="muted">ההצעה ממתינה לאישור האחראי האקדמי, ותופיע באתר הפרויקטים אחרי האישור.</p>') +
           '<div class="btn-row"><button type="button" class="btn" id="copyKeys">העתקת המספר והקוד</button>' +
             '<a class="btn ghost" href="#/new" id="another">הזנת פרויקט נוסף</a></div>' +
         '</section></div>';
