@@ -110,6 +110,12 @@
   function demoBtn() {
     return SITE.demo ? '<p class="demo-fill"><button type="button" class="btn ghost" id="demoFill">מילוי דוגמה</button><span class="small muted">לחצן זמני לבדיקות. ממלא את כל השדות בנתוני דוגמה.</span></p>' : '';
   }
+  /* קוד הכניסה לסגל נשמר בדפדפן, כדי שלא יהיה צורך להקליד אותו בכל פעם */
+  function savedAccess() { try { return localStorage.getItem('capstone:access') || ''; } catch (e) { return ''; } }
+  function saveAccess(v) { try { localStorage.setItem('capstone:access', v); } catch (e) { /* אין אחסון */ } }
+  function accessField() {
+    return f('access', 'קוד כניסה לסגל', { required: true, max: 40, attrs: 'dir="ltr" autocomplete="off" value="' + esc(savedAccess()) + '"', hint: 'הקוד שקיבלתם מהאחראי האקדמי. נשמר בדפדפן הזה לפעם הבאה.' });
+  }
   function submitRow(label) {
     return '<p class="formerr" role="alert"></p>' +
       '<div class="btn-row"><button type="submit" class="btn"' + (SITE.api ? '' : ' disabled') + '>' + label + '</button></div>';
@@ -118,19 +124,25 @@
   /* ======================================================================
      לשונית 1: הזנת פרויקט חדש
      ====================================================================== */
-  function viewNew() {
-    document.title = 'הזנת פרויקט חדש | ניהול פרויקטי גמר';
+  /* edit: { project, code } כשעורכים הצעה קיימת (מגיעים מהלשונית "הפרויקטים שלי"); בלי פרמטר: הצעה חדשה */
+  function viewNew(edit) {
+    var ep = edit && edit.project;
+    document.title = (ep ? 'עריכת פרויקט' : 'הזנת פרויקט חדש') + ' | ניהול פרויקטי גמר';
     var supKeys = Object.keys(SUP).sort(function (a, b) { return SUP[a].name.localeCompare(SUP[b].name, 'he'); });
     var supOptions = supKeys.map(function (k) { return '<option value="' + esc(k) + '">' + esc(fullName(SUP[k])) + '</option>'; }).join('');
     var natureKeys = Object.keys(SITE.natures);
 
     main.innerHTML =
       '<div class="wrap mwrap">' +
-      '<header class="page-head"><h1 class="display h-page">הזנת פרויקט חדש</h1>' +
-      '<p class="lead">ממלאים את פרטי ההצעה ושולחים. ההצעה תופיע באתר הפרויקטים אחרי שהאחראי האקדמי יאשר אותה. בסיום תקבלו מספר פרויקט וקוד אישי, שיידרשו כשתשבצו סטודנטים.</p></header>' +
-      notice() + demoBtn() +
+      (ep
+        ? '<header class="page-head"><h1 class="display h-page">עריכת פרויקט <bdi dir="ltr">' + esc(ep.id) + '</bdi></h1>' +
+          '<p class="lead">מתקנים את הפרטים ושומרים. אחרי השמירה ההצעה חוזרת להמתין לאישור האחראי האקדמי' + (ep.approved ? ', ועד האישור היא לא תוצג באתר הפרויקטים' : '') + '.</p></header>' + notice()
+        : '<header class="page-head"><h1 class="display h-page">הזנת פרויקט חדש</h1>' +
+          '<p class="lead">ממלאים את פרטי ההצעה ושולחים. ההצעה תופיע באתר הפרויקטים אחרי שהאחראי האקדמי יאשר אותה. בסיום תקבלו מספר פרויקט וקוד אישי, שיידרשו כשתשבצו סטודנטים.</p></header>' +
+          notice() + demoBtn()) +
       '<form class="form panel" id="newForm" novalidate>' +
         '<p class="small muted">כל השדות חובה, חוץ מאלה שבחלק האחרון.</p>' +
+        (ep ? '' : accessField()) +
         '<h2>המנחה</h2>' +
         '<div class="two">' +
           f('supervisor', 'מנחה', { type: 'select', required: true, options: '<option value="">בחירת מנחה</option>' + supOptions + '<option value="__other">אחר (לא ברשימה)</option>' }) +
@@ -155,11 +167,13 @@
           f('team_min', 'מינימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
           f('team_max', 'מקסימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
         '</div>' +
-        '<label class="opt"><input type="checkbox" name="taken_now" id="takenNow"><span>הפרויקט כבר תפוס: הסטודנטים שיבצעו אותו כבר נבחרו</span></label>' +
-        '<div class="stack" id="takenBox" hidden>' +
-          '<p class="small muted">הפרויקט יופיע באתר כתפוס, עם שמות הסטודנטים. תעודת הזהות, הדוא״ל והטלפון נשמרים בגיליון בלבד.</p>' +
-          '<div class="stack" id="newStudents"></div>' +
-          '<div><button type="button" class="btn ghost" id="newAddStudent">הוספת סטודנט</button></div>' +
+        '<div class="stack" id="takenWrap"' + (ep ? ' hidden' : '') + '>' +
+          '<label class="opt"><input type="checkbox" name="taken_now" id="takenNow"><span>הפרויקט כבר תפוס: הסטודנטים שיבצעו אותו כבר נבחרו</span></label>' +
+          '<div class="stack" id="takenBox" hidden>' +
+            '<p class="small muted">הפרויקט יופיע באתר כתפוס, עם שמות הסטודנטים. תעודת הזהות, הדוא״ל והטלפון נשמרים בגיליון בלבד.</p>' +
+            '<div class="stack" id="newStudents"></div>' +
+            '<div><button type="button" class="btn ghost" id="newAddStudent">הוספת סטודנט</button></div>' +
+          '</div>' +
         '</div>' +
 
         '<h2>פרטים נוספים (לא חובה)</h2>' +
@@ -172,10 +186,23 @@
         '</div>' +
         '<label class="opt"><input type="checkbox" name="industry"><span>הפרויקט בשיתוף התעשייה</span></label>' +
         '<div class="hp" aria-hidden="true"><label>אתר <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>' +
-        submitRow('שליחת ההצעה') +
+        submitRow(ep ? 'שמירת השינויים' : 'שליחת ההצעה') +
       '</form></div>';
 
     var form = $('#newForm');
+    if (ep) {
+      /* עריכה: ממלאים את הטופס בפרטים הקיימים */
+      var E0 = form.elements;
+      ['title', 'summary', 'description', 'tasks', 'prereq', 'keywords', 'mentors', 'contact_email'].forEach(function (k) { E0[k].value = ep[k] || ''; });
+      if (SUP[ep.supervisor]) E0.supervisor.value = ep.supervisor;
+      else { E0.supervisor.value = '__other'; E0.supervisor_name.value = ep.supervisor || ''; E0.supervisor_name.closest('.field').hidden = false; }
+      E0.coSupervisor.value = SUP[ep.coSupervisor] ? ep.coSupervisor : '';
+      if (ep.topic && !SITE.topics[ep.topic]) E0.topic.insertAdjacentHTML('beforeend', '<option value="' + esc(ep.topic) + '">' + esc(ep.topic) + '</option>');
+      E0.topic.value = ep.topic || ''; E0.type.value = ep.type || '';
+      $$('input[name=nature]', form).forEach(function (el) { el.checked = (ep.nature || []).indexOf(el.value) > -1; });
+      E0.industry.checked = !!ep.industry;
+      E0.team_min.value = String(Math.min(2, ep.team_min || 1)); E0.team_max.value = String(Math.min(2, ep.team_max || 1));
+    }
     var nameField = form.supervisor_name.closest('.field');
     form.supervisor.addEventListener('change', function () {
       nameField.hidden = form.supervisor.value !== '__other';
@@ -236,7 +263,7 @@
       $('button[type=submit]', form).scrollIntoView({ block: 'center' });
     });
 
-    submitter(form, 'שליחת ההצעה', 'שולח…', function () {
+    submitter(form, ep ? 'שמירת השינויים' : 'שליחת ההצעה', ep ? 'שומר…' : 'שולח…', function () {
       var nature = $$('input[name=nature]:checked', form).map(function (el) { return el.value; });
       if (!nature.length) {
         var box = $('#natureField'); box.classList.add('bad');
@@ -251,8 +278,10 @@
         function sv(n) { return $('[name=' + n + ']', r).value.trim(); }
         return { name: sv('name'), idnum: sv('idnum'), email: sv('email'), phone: sv('phone') };
       });
+      if (!ep) saveAccess(v('access'));
       return {
-        action: 'new', website: form.website.value, students: students,
+        action: ep ? 'update' : 'new', website: form.website.value, students: ep ? [] : students,
+        id: ep ? ep.id : '', code: ep ? edit.code : '', access: ep ? '' : v('access'),
         supervisor: form.supervisor.value === '__other' ? v('supervisor_name') : form.supervisor.value,
         contact_email: v('contact_email'), coSupervisor: form.coSupervisor.value, mentors: v('mentors'),
         title: v('title'), summary: v('summary'), description: v('description'), tasks: v('tasks'), prereq: v('prereq'),
@@ -261,6 +290,18 @@
       };
     }, function (res) {
       var title = form.elements.title.value.trim();
+      if (ep) {
+        main.innerHTML =
+          '<div class="wrap mwrap"><header class="page-head"><h1 class="display h-page">השינויים נשמרו</h1></header>' +
+          '<section class="panel result"><h2>' + esc(title) + '</h2>' +
+            '<div class="keys"><div class="key"><span>מספר הפרויקט</span><b>' + esc(res.id) + '</b></div>' +
+              '<div class="key"><span>מצב</span><b style="direction:rtl">ממתין לאישור</b></div></div>' +
+            '<p class="muted">ההצעה המעודכנת ממתינה לאישור האחראי האקדמי, ותופיע באתר הפרויקטים אחרי האישור.</p>' +
+            '<div class="btn-row"><a class="btn" href="#/mine">חזרה לפרויקטים שלי</a></div>' +
+          '</section></div>';
+        window.scrollTo(0, 0); main.focus({ preventScroll: true });
+        return;
+      }
       /* זמני: נשמר כדי שלחצן הדוגמה בלשונית השיבוץ יוכל למלא את המספר והקוד */
       try { localStorage.setItem('capstone:lastNew', JSON.stringify({ id: res.id, code: res.code, team: +form.elements.team_min.value })); } catch (e) { /* אין אחסון */ }
       main.innerHTML =
@@ -376,7 +417,7 @@
           '<div class="keys"><div class="key"><span>מספר הפרויקט</span><b>' + esc(res.id) + '</b></div>' +
             '<div class="key"><span>מצב הפרויקט</span><b style="direction:rtl">' + (res.full ? 'תפוס' : 'נותרו מקומות') + '</b></div></div>' +
           '<p>הסטודנטים שנרשמו: <strong>' + esc(res.students) + '</strong></p>' +
-          '<p class="muted">השמות יופיעו בעמוד הפרויקט באתר הפרויקטים. לתיקון פרטים או להחלפת סטודנטים פנו לאחראי האקדמי.</p>' +
+          '<p class="muted">השמות יופיעו בעמוד הפרויקט באתר הפרויקטים. כדי להחליף סטודנטים, בטלו את השיבוץ בלשונית ״הפרויקטים שלי״ ושבצו מחדש.</p>' +
           '<div class="btn-row"><a class="btn" href="../#/projects/' + encodeURIComponent(res.id) + '">לעמוד הפרויקט</a>' +
             '<a class="btn ghost" href="#/assign" id="another">שיבוץ לפרויקט נוסף</a></div>' +
         '</section></div>';
@@ -385,13 +426,124 @@
     });
   }
 
+  /* ======================================================================
+     לשונית 3: הפרויקטים שלי
+     רשימת הפרויקטים של מנחה לפי דוא״ל. עריכה וביטול שיבוץ דורשים את קוד הפרויקט.
+     ====================================================================== */
+  function savedEmail() { try { return localStorage.getItem('capstone:myEmail') || ''; } catch (e) { return ''; } }
+  function viewMine() {
+    document.title = 'הפרויקטים שלי | ניהול פרויקטי גמר';
+    main.innerHTML =
+      '<div class="wrap mwrap">' +
+      '<header class="page-head"><h1 class="display h-page">הפרויקטים שלי</h1>' +
+      '<p class="lead">מזינים את קוד הכניסה לסגל ואת הדוא״ל שלכם, ורואים את כל הפרויקטים שלכם ואת מצבם. מכאן אפשר גם לערוך הצעה או לבטל שיבוץ, עם הקוד האישי של הפרויקט.</p></header>' +
+      notice() +
+      '<form class="form panel" id="mineForm" novalidate>' +
+        '<div class="two">' + accessField() +
+          f('email', 'הדוא״ל שלכם', { type: 'email', required: true, max: 200, attrs: 'dir="ltr" autocomplete="email" placeholder="name@technion.ac.il" value="' + esc(savedEmail()) + '"' }) +
+        '</div>' +
+        submitRow('הצגת הפרויקטים') +
+      '</form>' +
+      '<div id="mineList" class="stack" style="margin-top:1.5rem"></div></div>';
+
+    var form = $('#mineForm'), list = $('#mineList');
+    function statusOf(p) {
+      if (!p.approved) return '<span class="status applied">ממתין לאישור</span>';
+      return p.full ? '<span class="status full">תפוס</span>' : '<span class="status open">מאושר ופנוי</span>';
+    }
+    function render(projects) {
+      if (!projects.length) {
+        list.innerHTML = '<p class="panel">לא נמצאו פרויקטים לכתובת הזאת. בדקו שזו הכתובת שהזנתם בהצעה.</p>';
+        return;
+      }
+      list.innerHTML = '<h2 class="display h-sec">' + (projects.length === 1 ? 'פרויקט אחד' : projects.length + ' פרויקטים') + '</h2>' +
+        projects.map(function (p) {
+          return '<section class="panel mine" data-id="' + esc(p.id) + '">' +
+            '<div class="mine-head"><span class="code" dir="ltr">' + esc(p.id) + '</span>' + statusOf(p) + '</div>' +
+            '<h3>' + esc(p.title) + '</h3>' +
+            (p.students ? '<p class="small">סטודנטים: <strong>' + esc(p.students) + '</strong></p>' : '') +
+            '<div class="btn-row"><button type="button" class="btn ghost" data-act="edit">עריכה</button>' +
+              (p.students ? '<button type="button" class="btn ghost" data-act="unassign">ביטול השיבוץ</button>' : '') +
+              (p.approved ? '<a class="btn ghost" href="../#/projects/' + encodeURIComponent(p.id) + '">צפייה באתר</a>' : '') + '</div>' +
+            '<div class="mine-code" hidden></div></section>';
+        }).join('');
+    }
+    function load() {
+      return post({ action: 'mine', access: form.elements.access.value.trim(), email: form.elements.email.value.trim() })
+        .then(function (res) { render(res.projects || []); });
+    }
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!validate(form)) return;
+      saveAccess(form.elements.access.value.trim());
+      try { localStorage.setItem('capstone:myEmail', form.elements.email.value.trim()); } catch (err) { /* אין אחסון */ }
+      var btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'טוען…';
+      load().then(function () { btn.disabled = false; btn.textContent = 'הצגת הפרויקטים'; }, function (err) {
+        btn.disabled = false; btn.textContent = 'הצגת הפרויקטים';
+        $('.formerr', form).textContent = err.fromServer ? err.message : 'הטעינה נכשלה. בדקו את החיבור לרשת ונסו שוב.';
+      });
+    });
+
+    /* עריכה וביטול שיבוץ: מבקשים את קוד הפרויקט בתוך הכרטיס */
+    list.addEventListener('click', function (e) {
+      var act = e.target.getAttribute && e.target.getAttribute('data-act');
+      if (!act) return;
+      var card = e.target.closest('[data-id]'), id = card.getAttribute('data-id'), box = $('.mine-code', card);
+      if (act === 'edit' || act === 'unassign') {
+        box.hidden = false;
+        box.innerHTML = '<div class="field"><label for="pc_' + esc(id) + '">קוד הפרויקט</label>' +
+          '<input id="pc_' + esc(id) + '" type="text" dir="ltr" autocomplete="off" placeholder="XXXX-XXXX" maxlength="20">' +
+          '<span class="hintline">' + (act === 'edit' ? 'אחרי העריכה ההצעה חוזרת להמתין לאישור.' : 'שמות הסטודנטים יימחקו והפרויקט יחזור להיות פנוי.') + '</span></div>' +
+          '<p class="formerr" role="alert"></p>' +
+          '<div class="btn-row"><button type="button" class="btn" data-act="go-' + act + '">' + (act === 'edit' ? 'המשך לעריכה' : 'ביטול השיבוץ') + '</button>' +
+          '<button type="button" class="btn ghost" data-act="cancel">סגירה</button></div>';
+        $('input', box).focus();
+        return;
+      }
+      if (act === 'cancel') { box.hidden = true; box.innerHTML = ''; return; }
+      var code = $('input', box).value.trim(), errBox = $('.formerr', box);
+      if (!code) { errBox.textContent = 'הזינו את קוד הפרויקט.'; return; }
+      e.target.disabled = true;
+      function fail(err) { e.target.disabled = false; errBox.textContent = err.fromServer ? err.message : 'הפעולה נכשלה. בדקו את החיבור לרשת ונסו שוב.'; }
+      if (act === 'go-edit') {
+        post({ action: 'get', id: id, code: code }).then(function (res) { viewNew({ project: res.project, code: code }); window.scrollTo(0, 0); }, fail);
+      } else if (act === 'go-unassign') {
+        post({ action: 'unassign', id: id, code: code }).then(function () { toast('השיבוץ בוטל'); return load(); }).then(null, fail);
+      }
+    });
+
+    if (SITE.api && savedAccess() && savedEmail()) load().then(null, function () { /* יוצג בלחיצה על הכפתור */ });
+  }
+
   /* ---------------- ניתוב ---------------- */
+  var dirty = false;   // המשתמש התחיל להקליד: לא מרעננים את הטופס מתחת לידיים
   function route() {
-    var tab = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] === 'assign' ? 'assign' : 'new';
+    var name = location.hash.replace(/^#\/?/, '').split(/[/?]/)[0];
+    var tab = name === 'assign' || name === 'mine' ? name : 'new';
     $$('[data-tab]').forEach(function (a) {
       if (a.getAttribute('data-tab') === tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (tab === 'assign') viewAssign(); else viewNew();
+    dirty = false;
+    if (tab === 'assign') viewAssign(); else if (tab === 'mine') viewMine(); else viewNew();
+  }
+  main.addEventListener('input', function () { dirty = true; });
+
+  /* רשימת המנחים מהגיליון (לשונית supervisors) מחליפה את זו שב-data/supervisors.js */
+  if (SITE.api) {
+    fetch(SITE.api + (SITE.api.indexOf('?') < 0 ? '?' : '&') + 'only=meta', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (o) {
+        var rows = o && o.supervisors;
+        if (!rows || rows.length < 2) return;
+        var head = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+        rows.slice(1).forEach(function (r) {
+          var s = {}; head.forEach(function (h, i) { s[h] = String(r[i] == null ? '' : r[i]).trim(); });
+          if (s.key && s.name) SUP[s.key] = { name: s.name, title: s.title || '', email: s.email || '' };
+        });
+        /* מרעננים את רשימת המנחים בטופס ההצעה, רק אם עוד לא התחילו למלא אותו */
+        var nf = $('#newForm');
+        if (!dirty && nf && nf.elements.access) route();
+      }).catch(function () { /* נשארים עם הרשימה שבקובץ */ });
   }
   $('#footName').textContent = SITE.faculty + ', ' + SITE.institution;
   $('#footOffice').innerHTML = esc(SITE.office.name) + ': <a href="mailto:' + esc(SITE.office.email) + '" dir="ltr">' + esc(SITE.office.email) + '</a>';

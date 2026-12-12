@@ -10,12 +10,19 @@
    הסקריפט הזה הוא החיבור היחיד בין האתרים לגיליון. הגיליון עצמו נשאר
    פרטי; האתרים פונים רק לכתובת של הסקריפט.
 
-     GET                       רשימת הפרויקטים המאושרים, בלי קודים ובלי
-                               פרטי הקשר של הסטודנטים. משמש את האתר הראשי.
-     POST {action:"new"}       מנחה מזין הצעה חדשה. נוספת שורה לא מאושרת,
-                               ומוחזרים מספר הפרויקט והקוד האישי.
-     POST {action:"assign"}    מנחה מזין את הסטודנטים שקיבלו את הפרויקט.
-                               נדרשים מספר הפרויקט והקוד.
+     GET                       הפרויקטים המאושרים, רשימת המנחים ולוח המועדים.
+                               בלי קודים ובלי פרטי הסטודנטים. משמש את האתר הראשי.
+     GET ?only=meta            רק המנחים ולוח המועדים. משמש את אתר המנחים.
+     POST {action:"new"}       מנחה מזין הצעה חדשה (נדרש קוד הכניסה לסגל). נוספת
+                               שורה לא מאושרת, ומוחזרים מספר הפרויקט והקוד האישי.
+     POST {action:"assign"}    שיבוץ סטודנטים. נדרשים מספר הפרויקט והקוד שלו.
+     POST {action:"mine"}      הפרויקטים של מנחה לפי דוא״ל (נדרש קוד הכניסה לסגל).
+     POST {action:"get"}       פרטי פרויקט לעריכה. נדרשים מספר הפרויקט והקוד שלו.
+     POST {action:"update"}    עדכון פרויקט. הפרויקט חוזר להמתין לאישור.
+     POST {action:"unassign"}  ביטול שיבוץ הסטודנטים של פרויקט.
+
+   לשוניות בגיליון: projects (חובה), supervisors, schedule, settings.
+   קוד הכניסה לסגל: בלשונית settings, בשורה access_code. תא ריק = פתוח לכולם.
 
    התקנה: בגיליון, Extensions ← Apps Script, מדביקים את הקובץ הזה,
    Deploy ← New deployment ← Web app, Execute as: Me, Who has access: Anyone.
@@ -24,6 +31,9 @@
 ------------------------------------------------------------------- */
 
 var TAB = 'projects';
+var TAB_SUPERVISORS = 'supervisors';
+var TAB_SCHEDULE = 'schedule';
+var TAB_SETTINGS = 'settings';
 var ID_PREFIX = 'ME-27-';      // התחילית של מספרי הפרויקטים החדשים
 var ID_DIGITS = 3;
 
@@ -43,9 +53,11 @@ var MAX_TEAM_NEW = 2;       // גודל הצוות המרבי בפרויקט ח�
 
 /* ---------------- נקודות הכניסה ---------------- */
 
-function doGet() {
+function doGet(e) {
   try {
-    return json_({ ok: true, rows: publicRows_() });
+    var out = { ok: true, supervisors: tabRows_(TAB_SUPERVISORS, 'key'), schedule: tabRows_(TAB_SCHEDULE, 'id') };
+    if (!(e && e.parameter && e.parameter.only === 'meta')) out.rows = publicRows_();
+    return json_(out);
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
   }
@@ -57,6 +69,10 @@ function doPost(e) {
     if (d.website) return json_({ ok: true });          // מלכודת לרובוטים: שדה שאדם לא ממלא
     if (d.action === 'new') return json_(newProject_(d));
     if (d.action === 'assign') return json_(assignStudents_(d));
+    if (d.action === 'mine') return json_(myProjects_(d));
+    if (d.action === 'get') return json_(getProject_(d));
+    if (d.action === 'update') return json_(updateProject_(d));
+    if (d.action === 'unassign') return json_(unassign_(d));
     return json_({ ok: false, error: 'פעולה לא מוכרת.' });
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -84,23 +100,65 @@ function publicRows_() {
   return out;
 }
 
+/* לשונית עזר (מנחים, לוח מועדים): שורת כותרות ואחריה השורות שיש להן ערך בעמודת המפתח.
+   מחזיר null כשהלשונית לא קיימת, ואז האתר משתמש בקבצים שלו. */
+function tabRows_(name, keyColumn) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  if (!sh) return null;
+  var values = sh.getDataRange().getDisplayValues();
+  if (!values.length) return null;
+  var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  var k = head.indexOf(keyColumn);
+  if (k < 0) return null;
+  var out = [head];
+  for (var r = 1; r < values.length; r++) if (String(values[r][k]).trim()) out.push(values[r]);
+  return out;
+}
+
+/* ---------------- קוד הכניסה לסגל ---------------- */
+
+function setting_(key) {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TAB_SETTINGS);
+  if (!sh) return '';
+  var values = sh.getDataRange().getDisplayValues();
+  for (var r = 0; r < values.length; r++) if (String(values[r][0]).trim().toLowerCase() === key) return String(values[r][1]).trim();
+  return '';
+}
+function checkAccess_(d) {
+  var want = normCode_(setting_('access_code'));
+  if (want && normCode_(d.access) !== want) throw new Error('קוד הכניסה לסגל שגוי.');
+}
+
 /* ---------------- הזנת פרויקט חדש ---------------- */
 
-function newProject_(d) {
-  var title = text_(d.title, 200), summary = text_(d.summary, 400), description = text_(d.description, 6000);
-  var supervisor = text_(d.supervisor, 120), email = text_(d.contact_email, 200);
-  var type = text_(d.type, 20), topic = text_(d.topic, 60);
+/* בדיקת שדות ההצעה. משמש גם הזנה חדשה וגם עריכה */
+function projectFields_(d) {
+  var f = {
+    title: text_(d.title, 200), summary: text_(d.summary, 400), description: text_(d.description, 6000),
+    supervisor: text_(d.supervisor, 120), contact_email: text_(d.contact_email, 200),
+    type: text_(d.type, 20), topic: text_(d.topic, 60),
+    cosupervisor: text_(d.coSupervisor, 120), mentors: text_(d.mentors, 300),
+    tasks: text_(d.tasks, 3000), prereq: text_(d.prereq, 3000),
+    keywords: list_(d.keywords).slice(0, 12).join(', '), industry: d.industry === true
+  };
   var nature = list_(d.nature).filter(function (n) { return NATURES.indexOf(n) > -1; });
-  if (!title) throw new Error('חסרה כותרת לפרויקט.');
-  if (!summary) throw new Error('חסר תקציר.');
-  if (!description) throw new Error('חסר תיאור הפרויקט.');
-  if (!supervisor) throw new Error('חסר שם המנחה.');
-  if (!isEmail_(email)) throw new Error('כתובת הדוא״ל של המנחה לא תקינה.');
-  if (!topic) throw new Error('בחרו נושא.');
-  if (TYPES.indexOf(type) < 0) throw new Error('בחרו את סוג הפרויקט.');
+  if (!f.title) throw new Error('חסרה כותרת לפרויקט.');
+  if (!f.summary) throw new Error('חסר תקציר.');
+  if (!f.description) throw new Error('חסר תיאור הפרויקט.');
+  if (!f.supervisor) throw new Error('חסר שם המנחה.');
+  if (!isEmail_(f.contact_email)) throw new Error('כתובת הדוא״ל של המנחה לא תקינה.');
+  if (!f.topic) throw new Error('בחרו נושא.');
+  if (TYPES.indexOf(f.type) < 0) throw new Error('בחרו את סוג הפרויקט.');
   if (!nature.length) throw new Error('בחרו את אופי העבודה.');
-  var min = int_(d.team_min, 1, 1, MAX_TEAM_NEW), max = int_(d.team_max, min, min, MAX_TEAM_NEW);
-  var slots = 1;                                             // פרויקט חדש מיועד לצוות אחד
+  f.nature = nature.join(', ');
+  f.team_min = int_(d.team_min, 1, 1, MAX_TEAM_NEW);
+  f.team_max = int_(d.team_max, f.team_min, f.team_min, MAX_TEAM_NEW);
+  return f;
+}
+
+function newProject_(d) {
+  checkAccess_(d);
+  var f = projectFields_(d), min = f.team_min, max = f.team_max;
   /* פרויקט שכבר תפוס: המנחה מזין את הסטודנטים יחד עם ההצעה */
   var students = d.students instanceof Array && d.students.length ? parseStudents_(d.students) : null;
   if (students && (students.length < min || students.length > max)) {
@@ -125,17 +183,15 @@ function newProject_(d) {
     var rowIndex = last + 2;                                   // השורה הריקה הראשונה, במספור של הגיליון
     if (rowIndex > sh.getMaxRows()) sh.insertRowAfter(sh.getMaxRows());
 
-    var rec = {
-      approved: false, id: id, title: title, summary: summary, description: description,
-      topic: topic, type: type, nature: nature.join(', '), supervisor: supervisor,
-      cosupervisor: text_(d.coSupervisor, 120), mentors: text_(d.mentors, 300),
-      team_min: min, team_max: max, slots: slots, taken: students ? 1 : 0,
-      tasks: text_(d.tasks, 3000), prereq: text_(d.prereq, 3000),
-      keywords: list_(d.keywords).slice(0, 12).join(', '), industry: d.industry === true,
-      posted: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
-      source: 'טופס המנחים', students: st.names, code: code, contact_email: email,
-      students_ids: st.ids, students_details: st.details, submitted_at: stamp_(), assigned_at: students ? stamp_() : '', notes: ''
-    };
+    var rec = f;
+    rec.approved = false; rec.id = id; rec.code = code;
+    rec.slots = 1;                                             // פרויקט חדש מיועד לצוות אחד
+    rec.taken = students ? 1 : 0;
+    rec.posted = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    rec.source = 'טופס המנחים';
+    rec.students = st.names; rec.students_ids = st.ids; rec.students_details = st.details;
+    rec.submitted_at = stamp_(); rec.assigned_at = students ? stamp_() : ''; rec.notes = '';
+
     var row = head.map(function (h) {
       var k = String(h).trim().toLowerCase();
       return rec.hasOwnProperty(k) ? safe_(rec[k]) : '';
@@ -154,7 +210,136 @@ function newProject_(d) {
   }
 }
 
-/* ---------------- שיבוץ סטודנטים ---------------- */
+/* ---------------- פעולות לפי מספר פרויקט וקוד ---------------- */
+
+/* מאתר את שורת הפרויקט ובודק את הקוד. חוסם אחרי ניסיונות כושלים רבים, כדי שאי אפשר יהיה לנחש קוד */
+function findProject_(d) {
+  var id = text_(d.id, 40).toUpperCase(), code = normCode_(d.code);
+  if (!id || !code) throw new Error('חסרים מספר הפרויקט או הקוד.');
+  var cache = CacheService.getScriptCache(), failKey = 'fail:' + id;
+  var fails = parseInt(cache.get(failKey) || '0', 10);
+  if (fails >= 8) throw new Error('יותר מדי ניסיונות שגויים לפרויקט הזה. נסו שוב בעוד שעה או פנו לאחראי האקדמי.');
+  var sh = sheet_(), values = sh.getDataRange().getValues(), col = headerMap_(values[0]);
+  var r = -1;
+  for (var i = 1; i < values.length; i++) if (String(values[i][col.id]).trim().toUpperCase() === id) { r = i; break; }
+  var stored = r > -1 ? normCode_(values[r][col.code]) : '';
+  if (r < 0 || !stored || stored !== code) {
+    cache.put(failKey, String(fails + 1), 3600);
+    throw new Error('מספר הפרויקט או הקוד שגויים.');
+  }
+  return {
+    id: id, sh: sh, col: col, r: r, row: values[r],
+    get: function (k) { return col[k] == null ? '' : values[r][col[k]]; },
+    put: function (k, value) { if (col[k] != null) sh.getRange(r + 1, col[k] + 1).setValue(safe_(value)); }
+  };
+}
+
+function assignStudents_(d) {
+  var students = parseStudents_(d.students);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = findProject_(d);
+    var slots = int_(p.get('slots'), 1, 0, 99), taken = int_(p.get('taken'), 0, 0, 99);
+    if (taken >= slots) throw new Error('הפרויקט כבר מסומן כמלא. כדי להחליף סטודנטים בטלו קודם את השיבוץ בלשונית "הפרויקטים שלי".');
+    var min = int_(p.get('team_min'), 1, 1, MAX_STUDENTS), max = int_(p.get('team_max'), min, min, MAX_STUDENTS);
+    if (students.length < min || students.length > max) {
+      throw new Error('הפרויקט מיועד ל' + (min === max ? min : min + '–' + max) + ' סטודנטים, והוזנו ' + students.length + '.');
+    }
+    var st = studentsText_(students);
+    var prevNames = String(p.get('students') || '').trim(), prevDetails = String(p.get('students_details') || '').trim();
+    var prevIds = String(p.get('students_ids') || '').trim();
+    p.put('students', prevNames ? prevNames + '; ' + st.names : st.names);
+    p.put('students_details', prevDetails ? prevDetails + '\n\n' + st.details : st.details);
+    p.sh.getRange(p.r + 1, p.col.students_ids + 1).setNumberFormat('@');
+    p.put('students_ids', prevIds ? prevIds + '; ' + st.ids : st.ids);
+    p.put('taken', taken + 1);
+    p.put('assigned_at', stamp_());
+    return { ok: true, id: p.id, title: String(p.get('title')), students: st.names, full: taken + 1 >= slots };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function unassign_(d) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = findProject_(d);
+    p.put('students', ''); p.put('students_ids', ''); p.put('students_details', '');
+    p.put('taken', 0); p.put('assigned_at', '');
+    appendNote_(p, 'השיבוץ בוטל על ידי המנחה ב-' + stamp_());
+    return { ok: true, id: p.id, title: String(p.get('title')) };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getProject_(d) {
+  var p = findProject_(d);
+  function s(k) { return String(p.get(k) == null ? '' : p.get(k)); }
+  return {
+    ok: true,
+    project: {
+      id: p.id, title: s('title'), summary: s('summary'), description: s('description'),
+      topic: s('topic'), type: s('type'), nature: list_(s('nature')),
+      supervisor: s('supervisor'), coSupervisor: s('cosupervisor'), mentors: s('mentors'),
+      team_min: int_(p.get('team_min'), 1, 1, MAX_STUDENTS), team_max: int_(p.get('team_max'), 1, 1, MAX_STUDENTS),
+      tasks: s('tasks'), prereq: s('prereq'), keywords: s('keywords'),
+      industry: isTrue_(p.get('industry')), contact_email: s('contact_email'),
+      approved: isTrue_(p.get('approved')), students: s('students'), taken: int_(p.get('taken'), 0, 0, 99)
+    }
+  };
+}
+
+function updateProject_(d) {
+  var f = projectFields_(d);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var p = findProject_(d);
+    Object.keys(f).forEach(function (k) { p.put(k, f[k]); });
+    /* הצעה שנערכה חוזרת להמתין לאישור האחראי האקדמי */
+    if (p.col.approved != null) p.sh.getRange(p.r + 1, p.col.approved + 1).setValue(false);
+    appendNote_(p, 'נערך על ידי המנחה ב-' + stamp_());
+    return { ok: true, id: p.id, title: f.title };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function appendNote_(p, text) {
+  var prev = String(p.get('notes') || '').trim();
+  p.put('notes', prev ? prev + '\n' + text : text);
+}
+
+/* ---------------- הפרויקטים של מנחה ---------------- */
+
+function myProjects_(d) {
+  checkAccess_(d);
+  var email = text_(d.email, 200).toLowerCase();
+  if (!isEmail_(email)) throw new Error('כתובת הדוא״ל לא תקינה.');
+  /* מנחים מהרשימה שזו הכתובת שלהם: גם הפרויקטים שלהם שהוזנו בלי דוא״ל נכללים */
+  var keys = {}, sup = tabRows_(TAB_SUPERVISORS, 'key');
+  if (sup) {
+    var ki = sup[0].indexOf('key'), ei = sup[0].indexOf('email');
+    for (var s = 1; s < sup.length; s++) if (ei > -1 && String(sup[s][ei]).trim().toLowerCase() === email) keys[String(sup[s][ki]).trim()] = 1;
+  }
+  var values = sheet_().getDataRange().getDisplayValues(), col = headerMap_(values[0]), out = [];
+  for (var r = 1; r < values.length; r++) {
+    var row = values[r];
+    if (!row[col.id]) continue;
+    var mine = String(row[col.contact_email]).trim().toLowerCase() === email || (col.supervisor != null && keys[String(row[col.supervisor]).trim()]);
+    if (!mine) continue;
+    out.push({
+      id: row[col.id], title: row[col.title], approved: isTrue_(row[col.approved]),
+      full: int_(row[col.taken], 0, 0, 99) >= int_(row[col.slots], 1, 0, 99), students: row[col.students]
+    });
+  }
+  return { ok: true, projects: out };
+}
+
+/* ---------------- סטודנטים ---------------- */
 
 /* בדיקת פרטי הסטודנטים שהגיעו מהטופס. זורק שגיאה עם הסבר כשמשהו חסר או לא תקין */
 function parseStudents_(list) {
@@ -180,52 +365,6 @@ function studentsText_(students) {
       return s.name + ' | ' + s.email + (s.phone ? ' | ' + s.phone : '');
     }).join('\n')
   };
-}
-
-function assignStudents_(d) {
-  var id = text_(d.id, 40).toUpperCase(), code = normCode_(d.code);
-  if (!id || !code) throw new Error('חסרים מספר הפרויקט או הקוד.');
-  var students = parseStudents_(d.students);
-
-  /* חסימה אחרי ניסיונות כושלים רבים, כדי שאי אפשר יהיה לנחש קוד */
-  var cache = CacheService.getScriptCache(), failKey = 'fail:' + id;
-  var fails = parseInt(cache.get(failKey) || '0', 10);
-  if (fails >= 8) throw new Error('יותר מדי ניסיונות שגויים לפרויקט הזה. נסו שוב בעוד שעה או פנו לאחראי האקדמי.');
-
-  var lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    var sh = sheet_(), values = sh.getDataRange().getValues(), col = headerMap_(values[0]);
-    var r = -1;
-    for (var i = 1; i < values.length; i++) if (String(values[i][col.id]).trim().toUpperCase() === id) { r = i; break; }
-    var stored = r > -1 ? normCode_(values[r][col.code]) : '';
-    if (r < 0 || !stored || stored !== code) {
-      cache.put(failKey, String(fails + 1), 3600);
-      throw new Error('מספר הפרויקט או הקוד שגויים.');
-    }
-    var row = values[r];
-    var slots = int_(row[col.slots], 1, 0, 99), taken = int_(row[col.taken], 0, 0, 99);
-    if (taken >= slots) throw new Error('הפרויקט כבר מסומן כמלא. לתיקון או להחלפת סטודנטים פנו לאחראי האקדמי.');
-    var min = col.team_min != null ? int_(row[col.team_min], 1, 1, MAX_STUDENTS) : 1;
-    var max = col.team_max != null ? int_(row[col.team_max], min, min, MAX_STUDENTS) : MAX_STUDENTS;
-    if (students.length < min || students.length > max) {
-      throw new Error('הפרויקט מיועד ל' + (min === max ? min : min + '–' + max) + ' סטודנטים, והוזנו ' + students.length + '.');
-    }
-
-    var st = studentsText_(students), names = st.names, details = st.details;
-    var prevNames = String(row[col.students] || '').trim(), prevDetails = String(row[col.students_details] || '').trim();
-    function put(key, value) { sh.getRange(r + 1, col[key] + 1).setValue(safe_(value)); }
-    put('students', prevNames ? prevNames + '; ' + names : names);
-    put('students_details', prevDetails ? prevDetails + '\n\n' + details : details);
-    var prevIds = String(row[col.students_ids] || '').trim();
-    sh.getRange(r + 1, col.students_ids + 1).setNumberFormat('@');
-    put('students_ids', prevIds ? prevIds + '; ' + st.ids : st.ids);
-    put('taken', taken + 1);
-    put('assigned_at', stamp_());
-    return { ok: true, id: id, title: String(row[col.title]), students: names, full: taken + 1 >= slots };
-  } finally {
-    lock.releaseLock();
-  }
 }
 
 /* ---------------- תפריט בגיליון ---------------- */

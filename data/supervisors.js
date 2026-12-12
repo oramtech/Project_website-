@@ -115,7 +115,7 @@ window.SUPERVISORS = {
   "tutari": {
     "name": "עיסאם תותרי",
     "title": "ד״ר",
-    "email": ""
+    "email": "totryess@technion.ac.il"
   },
   "gurali": {
     "name": "גיורא גוראלי",
@@ -140,7 +140,7 @@ window.SUPERVISORS = {
   "kcohen": {
     "name": "כפיר כהן",
     "title": "",
-    "email": ""
+    "email": "kc@technion.ac.il"
   },
   "shaham": {
     "name": "עומרי שחם",
@@ -177,7 +177,7 @@ window.SUPERVISORS = {
   "rotschild": {
     "name": "כרמל רוטשילד",
     "title": "פרופ״ח",
-    "email": ""
+    "email": "carmelr@technion.ac.il"
   },
   "gottlieb": {
     "name": "עודד גוטליב",
@@ -187,27 +187,27 @@ window.SUPERVISORS = {
   "hexner": {
     "name": "דניאל הקסנר",
     "title": "ד״ר",
-    "email": ""
+    "email": "danielhe@technion.ac.il"
   },
   "roumen": {
     "name": "Thijs Roumen",
     "title": "פרופ׳",
-    "email": ""
+    "email": "thijs.roumen@cornell.edu"
   },
   "elata": {
     "name": "דוד אילתה",
     "title": "פרופ׳",
-    "email": ""
+    "email": "elata@technion.ac.il"
   },
   "cukurel": {
     "name": "בני צוקורל",
     "title": "פרופ״ח",
-    "email": ""
+    "email": "bcukurel@technion.ac.il"
   },
   "gendelman": {
     "name": "אולג גנדלמן",
     "title": "פרופ׳",
-    "email": ""
+    "email": "ovgend@technion.ac.il"
   },
   "rittel": {
     "name": "דניאל ריטל",
@@ -223,7 +223,7 @@ window.SUPERVISORS = {
   "grussler": {
     "name": "כריסטיאן גרוסלר",
     "title": "ד״ר",
-    "email": ""
+    "email": "cgrussler@technion.ac.il"
   },
   "suss": {
     "name": "מתי סאס",
@@ -238,17 +238,17 @@ window.SUPERVISORS = {
   "lefkowitz": {
     "name": "ג׳וזף לפקוביץ׳",
     "title": "פרופ׳",
-    "email": ""
+    "email": "joseph.lef@technion.ac.il"
   },
   "korin": {
     "name": "נתנאל קורין",
     "title": "פרופ״ח",
-    "email": ""
+    "email": "korin@bm.technion.ac.il"
   },
   "sher": {
     "name": "ערן שר",
     "title": "פרופ׳",
-    "email": ""
+    "email": "sher@technion.ac.il"
   },
   "shmuel": {
     "name": "גל שמואל",
@@ -259,12 +259,12 @@ window.SUPERVISORS = {
   "degani": {
     "name": "אמיר דגני",
     "title": "פרופ״ח",
-    "email": ""
+    "email": "adegani@technion.ac.il"
   },
   "kaminer": {
     "name": "עדו קמינר",
     "title": "פרופ׳",
-    "email": ""
+    "email": "kaminer@technion.ac.il"
   },
   "grossman": {
     "name": "גרשון גרוסמן",
@@ -274,12 +274,12 @@ window.SUPERVISORS = {
   "chuntonov": {
     "name": "לב צ׳נטונוב",
     "title": "פרופ׳",
-    "email": ""
+    "email": "chunt@technion.ac.il"
   },
   "ribak": {
     "name": "ארז ריבק",
     "title": "ד״ר",
-    "email": ""
+    "email": "eribak@physics.technion.ac.il"
   },
   "hazan": {
     "name": "דב חזן",
@@ -314,7 +314,7 @@ window.SUPERVISORS = {
   "shamsutdinov": {
     "name": "רומן שמסוטדינוב",
     "title": "",
-    "email": ""
+    "email": "mescham@technion.ac.il"
   },
   "breitman": {
     "name": "פיטר ברייטמן",

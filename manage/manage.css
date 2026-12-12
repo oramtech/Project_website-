@@ -20,6 +20,12 @@
 .demo-fill{display:flex;align-items:center;gap:.75rem 1rem;flex-wrap:wrap;margin-bottom:1.25rem;padding:.75rem 1rem;border-radius:10px;border:1.5px dashed var(--gold)}
 .stack{display:grid;gap:1rem}
 .stack[hidden]{display:none}
+.mine{display:grid;gap:.6rem}
+.mine h3{font-size:1.15rem;font-weight:700}
+.mine-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap}
+.mine-head .code{font-weight:650;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.mine-code{display:grid;gap:.75rem;margin-top:.5rem;padding-top:1rem;border-top:1px solid var(--line);max-width:24rem}
+.mine-code[hidden]{display:none}
 .formerr{color:var(--danger);font-weight:650}
 @media (max-width:40rem){
   .three,.keys{grid-template-columns:1fr}

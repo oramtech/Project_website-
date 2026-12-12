@@ -942,11 +942,32 @@
     if (!c || !c.id) return '';
     return 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(c.id) + '/gviz/tq?tqx=out:csv&headers=1&sheet=' + encodeURIComponent(c.tab || 'projects');
   }
+  /* המנחים ולוח המועדים מהגיליון (לשוניות supervisors ו-schedule) מחליפים את מה שבקבצי data.
+     לשונית חסרה או ריקה: נשארים עם הקבצים. */
+  function tableObjects(rows) {
+    if (!rows || rows.length < 2) return [];
+    var head = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    return rows.slice(1).map(function (r) {
+      var o = {}; head.forEach(function (h, i) { if (h) o[h] = String(r[i] == null ? '' : r[i]).trim(); }); return o;
+    });
+  }
+  function applyMeta(o) {
+    tableObjects(o.supervisors).forEach(function (s) {
+      if (!s.key || !s.name) return;
+      SUP[s.key] = { name: s.name, title: s.title || '', email: s.email || '', lab: s.lab || '', room: s.room || '', interests: s.interests || '', page: s.page || '' };
+    });
+    var sched = tableObjects(o.schedule).map(function (m) {
+      return { id: m.id, date: cellDate(m.date), title: m.title, note: m.note || '' };
+    }).filter(function (m) { return m.id && m.date && m.title; })
+      .sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    if (sched.length) SITE.schedule = sched;
+  }
   /* השרת מחזיר JSON עם rows, הגיליון הציבורי מחזיר CSV. שניהם: שורת כותרות ואחריה שורה לכל פרויקט */
   function parseFeed(text) {
     if (/^\s*\{/.test(text)) {
       var o = JSON.parse(text);
       if (!o.ok || !o.rows) throw new Error(o.error || 'תשובה לא תקינה מהשרת');
+      applyMeta(o);
       return rowsToProjects(o.rows);
     }
     return /^\s*</.test(text) ? null : rowsToProjects(parseCSV(text));
