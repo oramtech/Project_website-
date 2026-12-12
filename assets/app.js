@@ -583,31 +583,75 @@
 
   function openApply(p) {
     var s = SUP[p.supervisor], viaEndpoint = SITE.submissions.mode === 'endpoint' && SITE.submissions.applicationEndpoint;
+    /* מספר הסטודנטים בטופס נקבע לפי גודל הצוות של הפרויקט: שדות לסטודנט אחד בפרויקט ליחיד,
+       ולשניים בפרויקט לזוג. בפרויקט שמתאים גם ליחיד וגם לזוג, הסטודנט השני הוא רשות. */
+    var min = Math.max(1, p.team.min), max = Math.max(min, p.team.max), pair = max > 1;
+    function studentHTML(i) {
+      var n = i + 1, req = i < min, x = 's' + n + '_';
+      return '<fieldset class="applicant" data-applicant="' + n + '"' + (req ? '' : ' data-optional="1"') + '>' +
+        (pair ? '<legend>' + (n === 1 ? 'סטודנט/ית ראשון/ה' : 'סטודנט/ית שני/ה') + (req ? '' : ' <span class="muted" style="font-weight:400">(לא חובה)</span>') + '</legend>' : '') +
+        '<div class="two">' + fieldHTML({ id: x + 'name', label: 'שם מלא', required: req, attrs: n === 1 ? 'autocomplete="name"' : 'autocomplete="off"' }) +
+          fieldHTML({ id: x + 'email', label: 'דוא״ל', type: 'email', required: req, attrs: (n === 1 ? 'autocomplete="email"' : 'autocomplete="off"') + ' dir="ltr" placeholder="name@campus.technion.ac.il"' }) + '</div>' +
+        '<div class="two">' + fieldHTML({ id: x + 'gpa', label: 'ממוצע מצטבר', required: req, attrs: 'inputmode="decimal" dir="ltr" autocomplete="off" placeholder="85.4"' }) +
+          fieldHTML({ id: x + 'link', label: 'לינקדאין או קורות חיים', hint: 'קישור, מתחיל ב־https://', type: 'url', attrs: 'dir="ltr" autocomplete="off" placeholder="https://"' }) + '</div>' +
+        '</fieldset>';
+    }
+    var blocks = ''; for (var i = 0; i < max; i++) blocks += studentHTML(i);
     showDialog(dlgHead('מועמדות לפרויקט', esc(p.title) + '<br>בהנחיית ' + esc(fullName(s))) +
       '<form class="form" novalidate>' +
-      '<div class="two">' + fieldHTML({ id: 'name', label: 'שם מלא', required: true, attrs: 'autocomplete="name"' }) +
-        fieldHTML({ id: 'email', label: 'דוא״ל', type: 'email', required: true, attrs: 'autocomplete="email" dir="ltr" placeholder="name@campus.technion.ac.il"' }) + '</div>' +
-      '<div class="two">' + fieldHTML({ id: 'semester', label: 'סמסטר לימודים', type: 'select', required: true, options: '<option value="">בחירה</option>' + [5, 6, 7, 8].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '<option>9 ומעלה</option>' }) +
-        fieldHTML({ id: 'gpa', label: 'ממוצע מצטבר', attrs: 'inputmode="decimal" dir="ltr"' }) + '</div>' +
-      (p.team.max > 1 ? fieldHTML({ id: 'partners', label: 'שותפים לצוות', required: p.team.min > 1, hint: 'שמות מלאים. ' + (p.team.min === p.team.max ? 'הפרויקט מיועד ל' + (p.team.min === 2 ? 'זוג' : 'שלישייה') + '.' : 'בפרויקט ' + teamText(p.team) + '.') }) : '') +
+      '<p class="apply-team">' + (max === 1 ? 'הפרויקט מיועד לסטודנט/ית יחיד/ה.' : min === max ? 'הפרויקט מיועד לזוג. מגישים מועמדות יחד, עם הפרטים של שני הסטודנטים.' : 'הפרויקט מתאים ליחיד או לזוג. מי שמגיש כזוג ממלא גם את פרטי הסטודנט השני.') + '</p>' +
+      blocks +
+      fieldHTML({ id: 'semester', label: pair ? 'סמסטר לימודים (של הצוות)' : 'סמסטר לימודים', type: 'select', required: true, options: '<option value="">בחירה</option>' + [5, 6, 7, 8].map(function (n) { return '<option>' + n + '</option>'; }).join('') + '<option>9 ומעלה</option>' }) +
       fieldHTML({ id: 'why', label: 'למה הפרויקט הזה, ומה אתם מביאים אליו', type: 'textarea', required: true, max: 1200, hint: 'כמה משפטים: מה מעניין אתכם בנושא, ואיזה ניסיון רלוונטי יש לכם.' }) +
       fieldHTML({ id: 'background', label: 'קורסים ופרויקטים רלוונטיים' }) +
-      fieldHTML({ id: 'cv', label: 'קישור לקורות חיים או לתיק עבודות', type: 'url', attrs: 'dir="ltr" placeholder="https://"' }) +
       '<div class="btn-row"><button type="submit" class="btn">' + (viaEndpoint ? 'שליחת המועמדות' : 'פתיחת מייל למנחה') + '</button><button type="button" class="btn ghost" data-close>ביטול</button></div>' +
       '</form>');
     var form = $('form', dlg);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (!validate(form, { name: 'חסר שם מלא', email: 'חסרה כתובת דוא״ל', semester: 'בחרו סמסטר', partners: 'כתבו את שמות השותפים', why: 'כתבו כמה משפטים על ההתאמה שלכם לפרויקט' })) return;
-      var d = formData(form);
+      /* סטודנט שני שהוא רשות: אם התחילו למלא אותו, כל פרטי החובה שלו נדרשים */
+      $$('[data-optional]', form).forEach(function (box) {
+        var x = 's' + box.getAttribute('data-applicant') + '_';
+        var used = ['name', 'email', 'gpa', 'link'].some(function (k) { return form.elements[x + k].value.trim(); });
+        ['name', 'email', 'gpa'].forEach(function (k) { form.elements[x + k].required = used; });
+      });
+      var msgs = { semester: 'בחרו סמסטר', why: 'כתבו כמה משפטים על ההתאמה שלכם לפרויקט' }, n;
+      for (n = 1; n <= max; n++) {
+        msgs['s' + n + '_name'] = n === 2 && min > 1 ? 'לפרויקט לזוג מגישים שני סטודנטים. חסר שם הסטודנט השני' : 'חסר שם מלא';
+        msgs['s' + n + '_email'] = 'חסרה כתובת דוא״ל';
+        msgs['s' + n + '_gpa'] = 'חסר ממוצע מצטבר';
+      }
+      var ok = validate(form, msgs), d = formData(form), firstBad = null;
+      /* ממוצע: מספר בין 0 ל-100 */
+      for (n = 1; n <= max; n++) {
+        var el = form.elements['s' + n + '_gpa'], v = el.value.trim().replace(',', '.');
+        if (v && !(/^\d{1,3}(\.\d{1,2})?$/.test(v) && +v <= 100)) {
+          var box = el.closest('.field');
+          if (!$('.err', box)) { box.classList.add('bad'); var sp = document.createElement('span'); sp.className = 'err'; sp.textContent = 'ממוצע הוא מספר בין 0 ל־100, למשל 85.4'; box.appendChild(sp); }
+          if (!firstBad) firstBad = el;
+        }
+      }
+      if (!ok) return;
+      if (firstBad) { firstBad.focus(); return; }
+      var students = [];
+      for (n = 1; n <= max; n++) {
+        var x = 's' + n + '_';
+        if (d[x + 'name']) students.push({ name: d[x + 'name'], email: d[x + 'email'], gpa: d[x + 'gpa'].replace(',', '.'), link: d[x + 'link'] });
+      }
+      if (students.length < min) return;
       function record() { var a = store.get('apps', {}); a[p.id] = todayISO(); store.set('apps', a); toast('המועמדות נרשמה במכשיר הזה'); route(true); }
+      var names = students.map(function (st) { return st.name; }).join(' ו');
       var subject = subjectPrefix() + 'מועמדות לפרויקט גמר ' + p.id + ': ' + p.title;
       var body = 'שלום ' + fullName(s) + ',\n\n' +
         (SITE.demo ? '(הודעת הדגמה מאתר פרויקטי הגמר החדש. אין צורך להשיב.)\n\n' : '') +
-        'אשמח להגיש מועמדות לפרויקט הגמר "' + p.title + '" (' + p.id + ').\n\n' +
-        'שם: ' + d.name + '\nדוא"ל: ' + d.email + '\nסמסטר: ' + d.semester + (d.gpa ? '\nממוצע מצטבר: ' + d.gpa : '') + (d.partners ? '\nשותפים לצוות: ' + d.partners : '') +
-        '\n\nלמה הפרויקט הזה:\n' + d.why + (d.background ? '\n\nרקע רלוונטי: ' + d.background : '') + (d.cv ? '\nקורות חיים: ' + d.cv : '') +
-        '\n\nתודה,\n' + d.name;
+        (students.length > 1 ? 'נשמח להגיש מועמדות כזוג' : 'אשמח להגיש מועמדות') + ' לפרויקט הגמר "' + p.title + '" (' + p.id + ').\n\n' +
+        students.map(function (st, i) {
+          return (students.length > 1 ? 'סטודנט/ית ' + (i + 1) + '\n' : '') +
+            'שם: ' + st.name + '\nדוא"ל: ' + st.email + '\nממוצע מצטבר: ' + st.gpa + (st.link ? '\nלינקדאין / קורות חיים: ' + st.link : '');
+        }).join('\n\n') +
+        '\n\nסמסטר: ' + d.semester +
+        '\n\nלמה הפרויקט הזה:\n' + d.why + (d.background ? '\n\nרקע רלוונטי: ' + d.background : '') +
+        '\n\nתודה,\n' + names;
       if (viaEndpoint) {
         var btn = $('button[type=submit]', form); btn.disabled = true; btn.textContent = 'שולח…';
         d.project_id = p.id; d.project_title = p.title; d.supervisor = s.name; d.supervisor_email = s.email; d._subject = subject;
@@ -615,7 +659,8 @@
           function () { btn.disabled = false; btn.textContent = 'שליחת המועמדות'; toast('השליחה נכשלה. בדקו את החיבור ונסו שוב.'); });
         return;
       }
-      var cc = SITE.submissions.ccOffice ? SITE.office.email : '';
+      /* העתק לסטודנט השני, כדי ששני חברי הצוות יראו את המועמדות שנשלחה בשמם */
+      var cc = [SITE.submissions.ccOffice ? SITE.office.email : ''].concat(students.slice(1).map(function (st) { return st.email; })).filter(Boolean).join(',');
       openMail(mailto(supMail(s), cc, subject, body));
       mailSent({ title: 'נשאר רק לשלוח', toName: fullName(s), to: supMail(s), cc: cc, subject: subject, body: body, what: 'המועמדות נשלחת', onConfirm: record });
     });
