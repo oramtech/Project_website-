@@ -164,8 +164,7 @@
           natureKeys.map(function (k) { return '<label class="opt"><input type="checkbox" name="nature" value="' + esc(k) + '"><span>' + esc(SITE.natures[k]) + '</span></label>'; }).join('') +
         '</div><span class="hintline">אפשר לבחור יותר מאחד.</span></div>' +
         '<div class="two">' +
-          f('team_min', 'מינימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
-          f('team_max', 'מקסימום סטודנטים בצוות', { type: 'select', required: true, options: numOptions(1, 2, 2) }) +
+          f('team', 'גודל הצוות', { type: 'select', required: true, options: '<option value="1">סטודנט יחיד</option><option value="2" selected>זוג סטודנטים</option>' }) +
         '</div>' +
         '<div class="stack" id="takenWrap"' + (ep ? ' hidden' : '') + '>' +
           '<label class="opt"><input type="checkbox" name="taken_now" id="takenNow"><span>הפרויקט כבר תפוס: הסטודנטים שיבצעו אותו כבר נבחרו</span></label>' +
@@ -201,7 +200,7 @@
       E0.topic.value = ep.topic || ''; E0.type.value = ep.type || '';
       $$('input[name=nature]', form).forEach(function (el) { el.checked = (ep.nature || []).indexOf(el.value) > -1; });
       E0.industry.checked = !!ep.industry;
-      E0.team_min.value = String(Math.min(2, ep.team_min || 1)); E0.team_max.value = String(Math.min(2, ep.team_max || 1));
+      E0.team.value = String(Math.min(2, ep.team_max || ep.team_min || 2));
     }
     var nameField = form.supervisor_name.closest('.field');
     form.supervisor.addEventListener('change', function () {
@@ -215,7 +214,7 @@
     var takenBox = $('#takenBox'), stList = $('#newStudents'), stAdd = $('#newAddStudent'), stCounter = 0;
     function stRows() { return $$('[data-student]', stList); }
     function stSync() {
-      var min = +form.team_min.value, max = Math.max(min, +form.team_max.value);
+      var min = +form.team.value, max = min;
       while (stRows().length < min) stList.insertAdjacentHTML('beforeend', studentHTML('n' + (++stCounter)));
       while (stRows().length > max) stRows().pop().remove();
       stRows().forEach(function (r, i) {
@@ -226,8 +225,7 @@
     }
     function stToggle() { takenBox.hidden = !form.taken_now.checked; if (form.taken_now.checked) stSync(); }
     form.taken_now.addEventListener('change', stToggle);
-    form.team_min.addEventListener('change', stSync);
-    form.team_max.addEventListener('change', stSync);
+    form.team.addEventListener('change', stSync);
     stAdd.addEventListener('click', function () {
       stList.insertAdjacentHTML('beforeend', studentHTML('n' + (++stCounter))); stSync();
       stRows().pop().querySelector('input').focus();
@@ -257,7 +255,7 @@
       E.type.value = 'research';
       $$('input[name=nature]', form).forEach(function (el) { el.checked = el.value === 'experimental' || el.value === 'computational'; });
       E.industry.checked = false;
-      E.team_min.value = '2'; E.team_max.value = '2';
+      E.team.value = '2';
       E.taken_now.checked = false; stToggle();
       clearErrors(form); toast('הטופס מולא בנתוני דוגמה');
       $('button[type=submit]', form).scrollIntoView({ block: 'center' });
@@ -271,8 +269,7 @@
         box.scrollIntoView({ block: 'center' });
         return null;
       }
-      var min = +form.team_min.value, max = +form.team_max.value;
-      if (max < min) { markBad(form.team_max, 'המקסימום קטן מהמינימום'); form.team_max.focus(); return null; }
+      var min = +form.team.value, max = min;
       function v(n) { return form.elements[n].value.trim(); }
       var students = !form.taken_now.checked ? [] : stRows().map(function (r) {
         function sv(n) { return $('[name=' + n + ']', r).value.trim(); }
@@ -303,7 +300,7 @@
         return;
       }
       /* זמני: נשמר כדי שלחצן הדוגמה בלשונית השיבוץ יוכל למלא את המספר והקוד */
-      try { localStorage.setItem('capstone:lastNew', JSON.stringify({ id: res.id, code: res.code, team: +form.elements.team_min.value })); } catch (e) { /* אין אחסון */ }
+      try { localStorage.setItem('capstone:lastNew', JSON.stringify({ id: res.id, code: res.code, team: +form.elements.team.value })); } catch (e) { /* אין אחסון */ }
       main.innerHTML =
         '<div class="wrap mwrap"><header class="page-head"><h1 class="display h-page">ההצעה התקבלה</h1></header>' +
         '<section class="panel result">' +
