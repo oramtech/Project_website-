@@ -249,16 +249,53 @@ function mailNewProject_(rec, labels) {
     if (rec.tasks) lines.push('', 'מה עושים בפועל:', rec.tasks);
     if (rec.prereq) lines.push('', 'מה צריך לדעת מראש:', rec.prereq);
     lines.push('', 'המייל נשלח אוטומטית ממערכת פרויקטי הגמר של הפקולטה להנדסת מכונות.');
+    /* גרסת HTML מימין לשמאל: בלי זה תוכנות דואר מציגות את העברית משמאל לימין,
+       והמספר והקוד מתערבבים עם הטקסט שסביבם */
+    var who = text_(L.supervisor, 120) || rec.supervisor;
+    var rows = [
+      ['כותרת', rec.title], ['תקציר', rec.summary],
+      ['נושא', text_(L.topic, 80) || rec.topic], ['סוג', text_(L.type, 80) || rec.type],
+      ['אופי העבודה', text_(L.nature, 120) || rec.nature],
+      ['גודל הצוות', rec.team_max === 1 ? 'סטודנט יחיד' : 'זוג סטודנטים'],
+      ['מנחה שותף', rec.cosupervisor], ['מנחים נוספים', rec.mentors], ['מילות מפתח', rec.keywords],
+      ['בשיתוף התעשייה', rec.industry ? 'כן' : ''], ['סטודנטים משובצים', rec.students],
+      ['תיאור', rec.description], ['מה עושים בפועל', rec.tasks], ['מה צריך לדעת מראש', rec.prereq]
+    ].filter(function (r) { return r[1]; });
+    var td = 'padding:6px 10px;border-bottom:1px solid #e3e6ee;vertical-align:top;text-align:right;';
+    var key = 'display:inline-block;direction:ltr;unicode-bidi:embed;font-family:Consolas,monospace;font-size:18px;font-weight:bold;letter-spacing:1px;';
+    var html =
+      '<div dir="rtl" lang="he" style="direction:rtl;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#1c2333;">' +
+        '<p>שלום ' + html_(who) + ',</p>' +
+        '<p>הצעת הפרויקט שלך התקבלה. היא תופיע באתר הפרויקטים אחרי אישור האחראי האקדמי.</p>' +
+        '<table dir="rtl" cellspacing="0" cellpadding="0" style="direction:rtl;border-collapse:collapse;background:#f3f5fa;margin:12px 0;">' +
+          '<tr><td style="padding:10px 14px;text-align:right;">מספר הפרויקט</td><td style="padding:10px 14px;text-align:right;"><span dir="ltr" style="' + key + '">' + html_(rec.id) + '</span></td></tr>' +
+          '<tr><td style="padding:10px 14px;text-align:right;">הקוד האישי של הפרויקט</td><td style="padding:10px 14px;text-align:right;"><span dir="ltr" style="' + key + '">' + html_(rec.code) + '</span></td></tr>' +
+        '</table>' +
+        '<p>את הקוד צריך כדי לשבץ סטודנטים, לערוך את ההצעה או לבטל שיבוץ. כדאי לשמור את המייל הזה.</p>' +
+        '<p><a href="' + html_(MANAGE_URL) + '">כניסה לאתר המנחים</a></p>' +
+        '<h3 style="font-size:16px;margin:22px 0 6px;">הפרטים שהוזנו</h3>' +
+        '<table dir="rtl" cellspacing="0" cellpadding="0" style="direction:rtl;border-collapse:collapse;width:100%;">' +
+          rows.map(function (r) {
+            return '<tr><td style="' + td + 'white-space:nowrap;color:#5a6478;width:1%;">' + html_(r[0]) + '</td>' +
+              '<td dir="auto" style="' + td + '">' + html_(r[1]).replace(/\n/g, '<br>') + '</td></tr>';
+          }).join('') +
+        '</table>' +
+        '<p style="color:#7a8499;font-size:13px;margin-top:22px;">המייל נשלח אוטומטית ממערכת פרויקטי הגמר של הפקולטה להנדסת מכונות.</p>' +
+      '</div>';
     MailApp.sendEmail({
       to: rec.contact_email,
       subject: 'פרויקט גמר ' + rec.id + ': ההצעה התקבלה',
       body: lines.join('\n'),
+      htmlBody: html,
       name: 'פרויקטי גמר, הנדסת מכונות'
     });
     return true;
   } catch (err) {
     return false;
   }
+}
+function html_(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 /* ---------------- פעולות לפי מספר פרויקט וקוד ---------------- */
 
