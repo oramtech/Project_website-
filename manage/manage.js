@@ -317,7 +317,7 @@
               '<p class="muted">ההצעה ממתינה לאישור האחראי האקדמי. אחרי האישור היא תופיע באתר הפרויקטים כתפוסה, עם שמות הסטודנטים.</p>'
             : '<p><strong>שמרו את המספר ואת הקוד.</strong> תצטרכו אותם כדי לשבץ סטודנטים לפרויקט. אם הקוד אבד, האחראי האקדמי יכול לשחזר אותו.</p>' +
               '<p class="muted">ההצעה ממתינה לאישור האחראי האקדמי, ותופיע באתר הפרויקטים אחרי האישור.</p>') +
-          (res.mailed ? '<p class="muted">הפרטים, המספר והקוד נשלחו גם בדוא״ל אל <span dir="ltr">' + esc(res.email) + '</span>.</p>' : '') +
+          (res.mailed ? '<p class="notice">מייל עם הפרטים, המספר והקוד נשלח אל <span dir="ltr">' + esc(res.email) + '</span>' + (SITE.mailFrom ? ' מהכתובת <span dir="ltr">' + esc(SITE.mailFrom) + '</span>' : '') + '. המייל עלול להגיע לתיקיית הספאם, ולכן כדאי לבדוק גם שם.</p>' : '') +
           '<div class="btn-row"><button type="button" class="btn" id="copyKeys">העתקת המספר והקוד</button>' +
             '<a class="btn ghost" href="#/new" id="another">הזנת פרויקט נוסף</a></div>' +
         '</section></div>';

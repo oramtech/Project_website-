@@ -26,6 +26,9 @@ window.SITE = {
      ריק = האתר הראשי קורא ישירות מהגיליון הציבורי שב-projectsSheet, ואתר המנחים לא פעיל. */
   api: "https://script.google.com/macros/s/AKfycbzbmpopF-4IaBarbJTIs0f9IkKS4Wffo-iD9NYFkFzAQv4SK4aCi-7s4wY5_mkjHsh8/exec",
 
+  /* הכתובת שממנה נשלח מייל האישור למנחה (החשבון שפרס את הסקריפט). מוצגת אחרי שליחת הטופס. */
+  mailFrom: "meche.projects.tech@gmail.com",
+
   /* הגיליון עצמו. משמש רק כל עוד api ריק, ואז הוא חייב להיות משותף
      "כל מי שיש לו את הקישור – צופה". id הוא המזהה שבכתובת הגיליון, tab שם הלשונית.
      בגיליון, רק שורה שמסומנת בעמודה approved מוצגת באתר. */
