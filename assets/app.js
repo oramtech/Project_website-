@@ -1035,11 +1035,19 @@
       var o = {}; head.forEach(function (h, i) { if (h) o[h] = String(r[i] == null ? '' : r[i]).trim(); }); return o;
     });
   }
+  var SUP_FILE = null;   // העתק של רשימת המנחים שבקובץ, לפני שהגיליון החליף אותה
   function applyMeta(o) {
-    tableObjects(o.supervisors).forEach(function (s) {
-      if (!s.key || !s.name) return;
-      SUP[s.key] = { name: s.name, title: s.title || '', email: s.email || '', lab: s.lab || '', room: s.room || '', interests: s.interests || '', page: s.page || '' };
-    });
+    /* רשימת המנחים שבגיליון היא המקור היחיד: מי שלא מופיע בה לא מופיע באתר.
+       data/supervisors.js משמש רק כשהשרת לא זמין, ולמנחים של פרויקטי הארכיון. */
+    var list = tableObjects(o.supervisors).filter(function (s) { return s.key && s.name; });
+    if (list.length) {
+      if (!SUP_FILE) { SUP_FILE = {}; Object.keys(SUP).forEach(function (k) { SUP_FILE[k] = SUP[k]; }); }
+      Object.keys(SUP).forEach(function (k) { delete SUP[k]; });
+      list.forEach(function (s) {
+        SUP[s.key] = { name: s.name, title: s.title || '', email: s.email || '', lab: s.lab || '', room: s.room || '', interests: s.interests || '', page: s.page || '' };
+      });
+      (ARCHIVE || []).forEach(function (p) { var k = p.supervisor; if (k && !SUP[k]) SUP[k] = SUP_FILE[k] || { name: k }; });
+    }
     var sched = tableObjects(o.schedule).map(function (m) {
       return { id: m.id, date: cellDate(m.date), title: m.title, note: m.note || '' };
     }).filter(function (m) { return m.id && m.date && m.title; })

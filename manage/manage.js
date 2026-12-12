@@ -596,10 +596,16 @@
         var rows = o && o.supervisors;
         if (!rows || rows.length < 2) return;
         var head = rows[0].map(function (h) { return String(h).trim().toLowerCase(); });
+        var fresh = {};
         rows.slice(1).forEach(function (r) {
           var s = {}; head.forEach(function (h, i) { s[h] = String(r[i] == null ? '' : r[i]).trim(); });
-          if (s.key && s.name) SUP[s.key] = { name: s.name, title: s.title || '', email: s.email || '' };
+          if (s.key && s.name) fresh[s.key] = { name: s.name, title: s.title || '', email: s.email || '' };
         });
+        /* הגיליון הוא המקור היחיד לרשימת המנחים: מחליפים את כל מה שבקובץ */
+        if (Object.keys(fresh).length) {
+          Object.keys(SUP).forEach(function (k) { delete SUP[k]; });
+          Object.keys(fresh).forEach(function (k) { SUP[k] = fresh[k]; });
+        }
         /* מרעננים את רשימת המנחים בטופס ההצעה, רק אם עוד לא התחילו למלא אותו */
         var nf = $('#newForm');
         if (!dirty && nf && nf.elements.access) route();
